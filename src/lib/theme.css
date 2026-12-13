@@ -8,6 +8,7 @@
   --color-danger: var(--color-red-600);
   --color-danger-hover: var(--color-red-700);
   --color-danger-border: var(--color-red-700);
+  --color-success: var(--color-emerald-600);
   --color-border: var(--color-slate-300);
   --color-border-subtle: var(--color-slate-200);
   --color-muted: var(--color-slate-500);

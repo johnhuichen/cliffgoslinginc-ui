@@ -5,11 +5,14 @@
     Checkbox,
     ConfirmButton,
     ConfirmModal,
+    CopyField,
     DataTable,
+    Field,
     HelpTooltip,
     IconButton,
     Modal,
     Popover,
+    RadioGroup,
     Select,
     Spinner,
     Switch,
@@ -50,6 +53,24 @@
   ];
   let notificationsOn = $state(false);
   let autosaveOn = $state(true);
+
+  let username = $state("");
+  const usernameError = $derived(
+    /\s/.test(username) ? "A username can't contain spaces." : undefined,
+  );
+  let termsAccepted = $state(false);
+  let period = $state("week");
+  let size: string | undefined = $state();
+  const periods: SelectOption[] = [
+    { value: "day", label: "Day" },
+    { value: "week", label: "Week" },
+    { value: "month", label: "Month" },
+  ];
+  const shirtSizes: SelectOption[] = [
+    { value: "s", label: "Small" },
+    { value: "m", label: "Medium" },
+    { value: "l", label: "Large (sold out)", disabled: true },
+  ];
 
   type OpenModal =
     | {
@@ -437,6 +458,81 @@
         onchange={() => {}}
         disabled
         testId="disabled-switch"
+      />
+    </div>
+  </section>
+
+  <section>
+    {@render section("Field")}
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
+      <Field label="Name">
+        {#snippet children(control)}
+          <TextInput {...control} placeholder="Label only" />
+        {/snippet}
+      </Field>
+      <Field
+        label="Username"
+        hint="Type a space to see the error."
+        error={usernameError}
+      >
+        {#snippet children(control)}
+          <TextInput {...control} bind:value={username} />
+        {/snippet}
+      </Field>
+      <Field label="Email" error="Enter a valid email address.">
+        {#snippet children(control)}
+          <TextInput {...control} type="email" value="not-an-email" />
+        {/snippet}
+      </Field>
+      <Field label="Notes" hint="Optional.">
+        {#snippet children(control)}
+          <Textarea {...control} rows={3} />
+        {/snippet}
+      </Field>
+      <Field label="Colour" error="Pick a colour.">
+        {#snippet children(control)}
+          <Select {...control} options={colours} placeholder="Select…" />
+        {/snippet}
+      </Field>
+      <Field
+        label="Terms"
+        error={termsAccepted ? undefined : "Accept the terms to continue."}
+      >
+        {#snippet children(control)}
+          <Checkbox
+            {...control}
+            label="I accept the terms"
+            checked={termsAccepted}
+            onchange={(next) => (termsAccepted = next)}
+          />
+        {/snippet}
+      </Field>
+    </div>
+  </section>
+
+  <section>
+    {@render section("RadioGroup")}
+    <div class="flex flex-wrap gap-10">
+      <RadioGroup legend="Period" options={periods} bind:value={period} />
+      <RadioGroup
+        legend="Size, none selected"
+        options={shirtSizes}
+        bind:value={size}
+        testId="size-radio-group"
+      />
+      <span class="text-sm text-muted">Value: {period}, {size ?? "none"}</span>
+    </div>
+  </section>
+
+  <section>
+    {@render section("CopyField")}
+    <div class="flex flex-col gap-3">
+      <CopyField value="https://example.com/retro/3f9c2a" class="w-96" />
+      <CopyField
+        value="https://example.com/a/very/long/link/that/is/truncated/because/it/does/not/fit/in/the/box"
+        aria-label="Copy link"
+        class="w-72"
+        testId="long-copy-field"
       />
     </div>
   </section>
