@@ -3,6 +3,8 @@
   // so a parent's `overflow` or stacking can't clip it.
   import type { Snippet } from "svelte";
 
+  import { floatingStyle, onLayoutChange, portal } from "./floating";
+
   let {
     trigger,
     class: extraClass = "",
@@ -26,22 +28,17 @@
   let contentElement: HTMLElement | undefined = $state();
   let position = $state("");
 
-  const gap = 5;
-
-  // Beside the trigger, on whichever side has more room, centred vertically.
   function updatePosition() {
-    if (!triggerElement) return;
-    const rect = triggerElement.getBoundingClientRect();
-    const top = rect.top + rect.height / 2;
-    position =
-      rect.left + rect.width / 2 < window.innerWidth / 2
-        ? `top:${top}px;left:${rect.right + gap}px`
-        : `top:${top}px;right:${window.innerWidth - rect.left + gap}px`;
+    if (!triggerElement || !contentElement) return;
+    position = floatingStyle(
+      triggerElement.getBoundingClientRect(),
+      contentElement.getBoundingClientRect().height,
+      "beside",
+    );
   }
 
   function toggle() {
     open = !open;
-    if (open) updatePosition();
   }
 
   function handleWindowPointerdown(event: PointerEvent) {
@@ -61,28 +58,18 @@
 
   $effect(() => {
     if (!open) return;
-    window.addEventListener("resize", updatePosition);
-    // Capture, so scrolling any scrollable ancestor moves the content too.
-    window.addEventListener("scroll", updatePosition, true);
+    // After the content renders, so its height is known.
+    updatePosition();
+    const stopFollowing = onLayoutChange(updatePosition);
     // Capture, so content closes even if something stops the event's propagation.
     window.addEventListener("pointerdown", handleWindowPointerdown, true);
     window.addEventListener("keydown", handleWindowKeydown, true);
     return () => {
-      window.removeEventListener("resize", updatePosition);
-      window.removeEventListener("scroll", updatePosition, true);
+      stopFollowing();
       window.removeEventListener("pointerdown", handleWindowPointerdown, true);
       window.removeEventListener("keydown", handleWindowKeydown, true);
     };
   });
-
-  function portal(node: HTMLElement) {
-    document.body.appendChild(node);
-    return {
-      destroy() {
-        node.remove();
-      },
-    };
-  }
 </script>
 
 <!-- The trigger snippet's own button handles the keyboard; its clicks bubble up to here. -->
@@ -101,7 +88,7 @@
   <div
     use:portal
     bind:this={contentElement}
-    style="position:fixed;transform:translateY(-50%);{position}"
+    style={position}
     class="z-[99] rounded-lg border border-border-subtle bg-white px-4 py-3 text-sm text-slate-700 shadow-lg {contentClass}"
     data-testid="{testId}-content"
   >

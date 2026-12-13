@@ -20,10 +20,12 @@
     Select,
     Spinner,
     Switch,
+    Tabs,
     Textarea,
     TextInput,
     ToastStack,
     ToastStore,
+    Tooltip,
     type AccordionItem,
     type AlertVariant,
     type BadgeVariant,
@@ -33,6 +35,7 @@
     type ModalSize,
     type SelectOption,
     type SortDir,
+    type TabItem,
     type ToastType,
   } from "$lib";
 
@@ -61,6 +64,13 @@
   ];
   let faqOpen = $state(["what"]);
   let singleOpen: string[] = $state([]);
+
+  const viewTabs: TabItem[] = [
+    { id: "current", label: "Current view", content: currentView },
+    { id: "saved", label: "Saved view", content: savedView },
+    { id: "history", label: "History", content: viewHistory },
+  ];
+  let selectedTab = $state("current");
 
   let lastAction = $state("none yet");
   let checked = $state(false);
@@ -185,6 +195,18 @@
 
 {#snippet faqCost()}
   Nothing; it's MIT licensed.
+{/snippet}
+
+{#snippet currentView()}
+  The columns, filters and sort order in use now.
+{/snippet}
+
+{#snippet savedView()}
+  The view saved last, which Apply restores.
+{/snippet}
+
+{#snippet viewHistory()}
+  Earlier saved views.
 {/snippet}
 
 {#snippet section(title: string)}
@@ -339,7 +361,7 @@
   </section>
 
   <section>
-    {@render section("Popover and HelpTooltip")}
+    {@render section("Popover, HelpTooltip and Tooltip")}
     <div class="flex items-center justify-between gap-3">
       <span class="inline-flex items-center gap-1 text-sm">
         Price to earnings
@@ -355,6 +377,30 @@
         {/snippet}
         Opens to the left because the trigger is in the right half.
       </Popover>
+    </div>
+    <div class="mt-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-1">
+        <Tooltip text="Copy link">
+          <IconButton icon="fa-copy" aria-label="Copy link" />
+        </Tooltip>
+        <Tooltip text="Download" placement="below" testId="below-tooltip">
+          <IconButton icon="fa-download" aria-label="Download" />
+        </Tooltip>
+        <Tooltip text="Settings" placement="beside" testId="beside-tooltip">
+          <IconButton icon="fa-gear" aria-label="Settings" />
+        </Tooltip>
+        <Tooltip
+          text="A long name that doesn't fit in its column"
+          testId="truncated-tooltip"
+        >
+          <span class="w-32 truncate text-sm">
+            A long name that doesn't fit in its column
+          </span>
+        </Tooltip>
+      </div>
+      <Tooltip text="Lines up with the right edge" testId="right-tooltip">
+        <Button variant="secondary" size="sm">Tooltip on the right edge</Button>
+      </Tooltip>
     </div>
   </section>
 
@@ -654,6 +700,12 @@
         </span>
       </div>
     </div>
+  </section>
+
+  <section>
+    {@render section("Tabs")}
+    <Tabs items={viewTabs} bind:value={selectedTab} />
+    <p class="mt-2 text-sm text-muted">Selected: {selectedTab}</p>
   </section>
 
   <section>

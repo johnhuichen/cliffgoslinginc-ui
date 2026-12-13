@@ -19,15 +19,19 @@ export { default as HelpTooltip } from "./components/HelpTooltip.svelte";
 export { default as IconButton } from "./components/IconButton.svelte";
 export { default as Modal } from "./components/Modal.svelte";
 export type { ModalSize } from "./components/Modal.types";
+export type { Placement } from "./components/floating";
 export { default as Popover } from "./components/Popover.svelte";
 export { default as RadioGroup } from "./components/RadioGroup.svelte";
 export { default as Select } from "./components/Select.svelte";
 export type { SelectOption } from "./components/Select.types";
 export { default as Spinner } from "./components/Spinner.svelte";
 export { default as Switch } from "./components/Switch.svelte";
+export { default as Tabs } from "./components/Tabs.svelte";
+export type { TabItem } from "./components/Tabs.types";
 export { default as Textarea } from "./components/Textarea.svelte";
 export { default as TextInput } from "./components/TextInput.svelte";
 export { default as ToastStack } from "./components/ToastStack.svelte";
+export { default as Tooltip } from "./components/Tooltip.svelte";
 export {
   ToastStore,
   type Toast,

@@ -1,5 +1,7 @@
 <script lang="ts">
-  // A small "?" button that shows help text beside it.
+  // A small "?" button that opens help text beside it on click. Unlike Tooltip, which labels an
+  // element on hover and focus, the help stays open until a click outside or Escape, so it can be
+  // long and hold links.
   import type { Snippet } from "svelte";
 
   import Popover from "./Popover.svelte";
