@@ -5,15 +5,21 @@
     Checkbox,
     ConfirmButton,
     ConfirmModal,
+    DataTable,
     HelpTooltip,
     IconButton,
     Modal,
     Popover,
     Spinner,
     TextInput,
+    ToastStack,
+    ToastStore,
     type ButtonSize,
     type ButtonVariant,
+    type ColumnDef,
     type ModalSize,
+    type SortDir,
+    type ToastType,
   } from "$lib";
 
   const variants: ButtonVariant[] = ["primary", "secondary", "danger"];
@@ -36,11 +42,67 @@
   let openModal: OpenModal | undefined = $state();
   let email = $state("");
 
+  const toasts = new ToastStore({ autoDismissMs: 10_000 });
+  const toastTypes: ToastType[] = ["info", "warning", "error"];
+
+  type Fruit = { name: string; colour: string; stock: number };
+  const fruits: Fruit[] = [
+    { name: "Apple", colour: "Red", stock: 12 },
+    { name: "Banana", colour: "Yellow", stock: 0 },
+    { name: "Cherry", colour: "Red", stock: 48 },
+    { name: "Grape", colour: "Purple", stock: 7 },
+  ];
+  let sortCol: string | undefined = $state();
+  let sortDir: SortDir = $state(null);
+  const fruitColumns: ColumnDef<Fruit>[] = [
+    {
+      key: "name",
+      label: "Name",
+      compare: (a, b) => a.name.localeCompare(b.name),
+      render: nameCell,
+    },
+    { key: "colour", label: "Colour", render: colourCell },
+    {
+      key: "stock",
+      label: "Stock",
+      align: "right",
+      compare: (a, b) => a.stock - b.stock,
+      render: stockCell,
+    },
+  ];
+  const sortedFruits = $derived.by(() => {
+    const compare = fruitColumns.find((col) => col.key === sortCol)?.compare;
+    if (!compare || !sortDir) return fruits;
+    const sorted = fruits.toSorted(compare);
+    return sortDir === "asc" ? sorted : sorted.reverse();
+  });
+
   function closeModal(action: string) {
     lastAction = action;
     openModal = undefined;
   }
 </script>
+
+{#snippet nameCell(fruit: Fruit)}
+  {fruit.name}
+{/snippet}
+
+{#snippet colourCell(fruit: Fruit)}
+  {fruit.colour}
+{/snippet}
+
+{#snippet stockCell(fruit: Fruit)}
+  {fruit.stock}
+{/snippet}
+
+{#snippet totalFooter()}
+  <tr class="data-table-header">
+    <td class="data-table-cell" colspan="2">Total</td>
+    <td class="data-table-cell text-right">
+      {fruits.reduce((sum, fruit) => sum + fruit.stock, 0)}
+    </td>
+  </tr>
+{/snippet}
 
 {#snippet section(title: string)}
   <h2 class="mb-3 text-lg font-semibold">{title}</h2>
@@ -214,6 +276,53 @@
   </section>
 
   <section>
+    {@render section("Toast")}
+    <div class="flex flex-wrap items-center gap-3">
+      {#each toastTypes as type (type)}
+        <Button
+          variant="secondary"
+          size="sm"
+          onclick={() => toasts.push(type, `A ${type} toast.`)}
+        >
+          {type}
+        </Button>
+      {/each}
+    </div>
+  </section>
+
+  <section>
+    {@render section("DataTable")}
+    <div class="flex flex-col gap-6">
+      <DataTable
+        columns={fruitColumns}
+        rows={sortedFruits}
+        {sortCol}
+        {sortDir}
+        onSortChange={(col, dir) => {
+          sortCol = col;
+          sortDir = dir;
+        }}
+        rowClass={(fruit) =>
+          fruit.stock === 0 ? "text-danger font-semibold" : undefined}
+        footer={totalFooter}
+      />
+      <DataTable
+        columns={fruitColumns}
+        rows={fruits}
+        width="fit"
+        testId="fit-table"
+      />
+      <DataTable
+        columns={fruitColumns}
+        rows={[]}
+        width="fit"
+        emptyMessage="No fruit"
+        testId="empty-table"
+      />
+    </div>
+  </section>
+
+  <section>
     {@render section("Spinner")}
     <Spinner />
   </section>
@@ -237,6 +346,8 @@
     </div>
   </section>
 </main>
+
+<ToastStack store={toasts} />
 
 {#if openModal?.kind === "modal" && !openModal.padded}
   <Modal

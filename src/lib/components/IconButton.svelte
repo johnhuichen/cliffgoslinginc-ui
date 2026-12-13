@@ -5,6 +5,7 @@
     icon,
     "aria-label": ariaLabel,
     class: extraClass = "",
+    iconClass = "",
     testId = "icon-button",
     ...rest
   }: Omit<HTMLButtonAttributes, "class" | "children" | "aria-label"> & {
@@ -14,6 +15,8 @@
     "aria-label": string;
     /** Appended to the button's own classes, for layout such as `ml-2`. */
     class?: string;
+    /** Appended to the icon's classes, such as a colour that differs from the muted default. */
+    iconClass?: string;
     testId?: string;
   } = $props();
 </script>
@@ -25,5 +28,5 @@
   data-testid={testId}
   {...rest}
 >
-  <i class="fa-solid {icon}" aria-hidden="true"></i>
+  <i class="fa-solid {icon} {iconClass}" aria-hidden="true"></i>
 </button>

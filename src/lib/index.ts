@@ -3,6 +3,8 @@ export type { ButtonSize, ButtonVariant } from "./components/Button.types";
 export { default as Checkbox } from "./components/Checkbox.svelte";
 export { default as ConfirmButton } from "./components/ConfirmButton.svelte";
 export { default as ConfirmModal } from "./components/ConfirmModal.svelte";
+export { default as DataTable } from "./components/DataTable.svelte";
+export type { ColumnDef, SortDir } from "./components/DataTable.types";
 export { default as HelpTooltip } from "./components/HelpTooltip.svelte";
 export { default as IconButton } from "./components/IconButton.svelte";
 export { default as Modal } from "./components/Modal.svelte";
@@ -10,3 +12,10 @@ export type { ModalSize } from "./components/Modal.types";
 export { default as Popover } from "./components/Popover.svelte";
 export { default as Spinner } from "./components/Spinner.svelte";
 export { default as TextInput } from "./components/TextInput.svelte";
+export { default as ToastStack } from "./components/ToastStack.svelte";
+export {
+  ToastStore,
+  type Toast,
+  type ToastStoreOptions,
+  type ToastType,
+} from "./toastStore.svelte";

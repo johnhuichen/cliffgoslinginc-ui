@@ -57,9 +57,32 @@ Every component takes a `class` for layout such as margins, and a `testId` that 
 | `ConfirmModal`  | A Modal with a message, a confirm button and Cancel, in a form so Enter confirms.                                        |
 | `Popover`       | A `trigger` snippet that toggles content shown beside it, closed by a click outside or Escape.                           |
 | `HelpTooltip`   | A small "?" button that shows help text in a Popover.                                                                    |
+| `ToastStack`    | Shows a `ToastStore`'s toasts stacked in the bottom-right corner, each with a dismiss button.                            |
+| `DataTable`     | A table of `ColumnDef<Row>` columns rendered by snippets, with optional three-state sorting, `rowClass` and a footer.    |
 | `Spinner`       | A loading indicator.                                                                                                     |
 | `Checkbox`      | A labelled checkbox: `checked` and `onchange(checked)`.                                                                  |
 | `TextInput`     | A text input with a bindable `value`; other attributes pass through.                                                     |
+
+## Show toasts
+
+An app creates one `ToastStore`, renders it once with `ToastStack` (in the root layout, say) and pushes to it from anywhere:
+
+```ts
+// src/lib/toasts.svelte.ts
+import { ToastStore } from "@cliffgoslinginc/ui";
+
+export const toasts = new ToastStore(); // or new ToastStore({ maxCount: 5, autoDismissMs: 10_000 })
+```
+
+```svelte
+<ToastStack store={toasts} />
+```
+
+`toasts.push("error", "Couldn't save")` adds a toast (`info`, `warning` or `error`), newest on top. Each dismisses itself after `autoDismissMs` (default 60 seconds), and a push beyond `maxCount` (default 10) drops the oldest. `toasts.dismiss(id)` removes one.
+
+## Sort a DataTable
+
+DataTable shows sort buttons on columns with a `compare` when it's given `onSortChange`. A click cycles the column through ascending, descending and unsorted, and calls `onSortChange(col, dir)`; the app keeps `sortCol` and `sortDir` and passes `rows` already sorted.
 
 ## Develop
 
