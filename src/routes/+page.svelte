@@ -10,7 +10,10 @@
     IconButton,
     Modal,
     Popover,
+    Select,
     Spinner,
+    Switch,
+    Textarea,
     TextInput,
     ToastStack,
     ToastStore,
@@ -18,6 +21,7 @@
     type ButtonVariant,
     type ColumnDef,
     type ModalSize,
+    type SelectOption,
     type SortDir,
     type ToastType,
   } from "$lib";
@@ -30,6 +34,22 @@
   let checked = $state(false);
   let checkedByDefault = $state(true);
   let text = $state("");
+  let notes = $state("");
+  let operator = $state("eq");
+  let colour = $state("");
+  const operators: SelectOption[] = [
+    { value: "eq", label: "is" },
+    { value: "neq", label: "is not" },
+    { value: "contains", label: "contains" },
+    { value: "regex", label: "matches (unavailable)", disabled: true },
+  ];
+  const colours: SelectOption[] = [
+    { value: "red", label: "Red" },
+    { value: "yellow", label: "Yellow" },
+    { value: "purple", label: "Purple" },
+  ];
+  let notificationsOn = $state(false);
+  let autosaveOn = $state(true);
 
   type OpenModal =
     | {
@@ -352,6 +372,72 @@
       <TextInput type="email" placeholder="you@example.com" />
       <TextInput value="Disabled" disabled />
       <span class="text-sm text-muted">Value: {text}</span>
+    </div>
+  </section>
+
+  <section>
+    {@render section("Textarea")}
+    <div class="flex flex-wrap items-start gap-3">
+      <Textarea
+        bind:value={notes}
+        rows={3}
+        placeholder="Ctrl+Enter submits, Escape cancels"
+        class="w-80"
+        onsubmit={() => (lastAction = `submitted "${notes}"`)}
+        oncancel={() => {
+          notes = "";
+          lastAction = "textarea cancelled";
+        }}
+      />
+      <Textarea rows={3} placeholder="No shortcuts" testId="plain-textarea" />
+      <Textarea rows={3} value="Disabled" disabled testId="disabled-textarea" />
+    </div>
+  </section>
+
+  <section>
+    {@render section("Select")}
+    <div class="flex flex-wrap items-center gap-3">
+      <Select options={operators} bind:value={operator} aria-label="Operator" />
+      <Select
+        options={colours}
+        bind:value={colour}
+        placeholder="Select…"
+        aria-label="Colour"
+        class="w-40"
+        testId="placeholder-select"
+      />
+      <Select
+        options={colours}
+        value="red"
+        disabled
+        aria-label="Disabled"
+        testId="disabled-select"
+      />
+      <span class="text-sm text-muted">Value: {operator}, {colour}</span>
+    </div>
+  </section>
+
+  <section>
+    {@render section("Switch")}
+    <div class="flex flex-wrap items-center gap-6">
+      <Switch
+        label="Notifications"
+        checked={notificationsOn}
+        onchange={(next) => (notificationsOn = next)}
+      />
+      <Switch
+        label="Starts on"
+        checked={autosaveOn}
+        onchange={(next) => (autosaveOn = next)}
+        testId="on-switch"
+      />
+      <Switch
+        label="Disabled"
+        checked={false}
+        onchange={() => {}}
+        disabled
+        testId="disabled-switch"
+      />
     </div>
   </section>
 </main>

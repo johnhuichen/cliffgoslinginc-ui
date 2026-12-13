@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { HTMLInputAttributes } from "svelte/elements";
 
+  import { inputClasses } from "./inputClasses";
+
   let {
     value = $bindable(),
     class: extraClass = "",
@@ -20,7 +22,7 @@
 <input
   bind:this={ref}
   bind:value
-  class="rounded-lg border border-border bg-white px-3 py-2 text-sm font-normal text-slate-900 shadow-sm transition-colors focus:border-primary focus:outline-2 focus:outline-offset-0 focus:outline-primary/20 disabled:cursor-not-allowed disabled:opacity-50 {extraClass}"
+  class="{inputClasses} {extraClass}"
   data-testid={testId}
   {...rest}
 />

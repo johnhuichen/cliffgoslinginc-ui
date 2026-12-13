@@ -10,7 +10,11 @@ export { default as IconButton } from "./components/IconButton.svelte";
 export { default as Modal } from "./components/Modal.svelte";
 export type { ModalSize } from "./components/Modal.types";
 export { default as Popover } from "./components/Popover.svelte";
+export { default as Select } from "./components/Select.svelte";
+export type { SelectOption } from "./components/Select.types";
 export { default as Spinner } from "./components/Spinner.svelte";
+export { default as Switch } from "./components/Switch.svelte";
+export { default as Textarea } from "./components/Textarea.svelte";
 export { default as TextInput } from "./components/TextInput.svelte";
 export { default as ToastStack } from "./components/ToastStack.svelte";
 export {

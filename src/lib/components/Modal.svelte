@@ -34,9 +34,10 @@
     lg: "max-w-2xl",
   };
 
-  // On the window rather than the backdrop, so Escape works wherever focus is.
+  // On the window rather than the backdrop, so Escape works wherever focus is. An Escape that
+  // something inside already handled, such as a Textarea's cancel, leaves the modal open.
   function handleWindowKeydown(event: KeyboardEvent) {
-    if (event.key === "Escape") onclose();
+    if (event.key === "Escape" && !event.defaultPrevented) onclose();
   }
 </script>
 

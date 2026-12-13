@@ -47,6 +47,15 @@ describe("Modal", () => {
     expect(onclose).toHaveBeenCalledOnce();
   });
 
+  it("stays open on an Escape something inside already handled", async () => {
+    const { onclose } = renderModal();
+    const handle = (event: Event) => event.preventDefault();
+    document.body.addEventListener("keydown", handle);
+    await fireEvent.keyDown(document.body, { key: "Escape", cancelable: true });
+    document.body.removeEventListener("keydown", handle);
+    expect(onclose).not.toHaveBeenCalled();
+  });
+
   it("stays open on other keys", async () => {
     const { onclose } = renderModal();
     await fireEvent.keyDown(document.body, { key: "Enter" });
