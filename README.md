@@ -48,14 +48,18 @@ The theme defines these colour tokens with defaults: `primary`, `primary-hover`,
 
 Every component takes a `class` for layout such as margins, and a `testId` that sets its `data-testid`.
 
-| Component       | Use                                                                                            |
-| --------------- | ---------------------------------------------------------------------------------------------- |
-| `Button`        | Every text button. `variant` primary / secondary / danger, `size` md / sm, `href` for links.   |
-| `IconButton`    | Icon-only utility actions such as copy or close. Takes a Font Awesome `icon` and `aria-label`. |
-| `ConfirmButton` | A two-click button: the first click arms it ("Delete?"), the second runs `onconfirm`.          |
-| `Spinner`       | A loading indicator.                                                                           |
-| `Checkbox`      | A labelled checkbox: `checked` and `onchange(checked)`.                                        |
-| `TextInput`     | A text input with a bindable `value`; other attributes pass through.                           |
+| Component       | Use                                                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `Button`        | Every text button. `variant` primary / secondary / danger, `size` md / sm, `href` for links.                             |
+| `IconButton`    | Icon-only utility actions such as copy or close. Takes a Font Awesome `icon` and `aria-label`.                           |
+| `ConfirmButton` | A two-click button: the first click arms it ("Delete?"), the second runs `onconfirm`.                                    |
+| `Modal`         | A dialog, `size` sm / md / lg, `padded={false}` for edge-to-edge content. Escape, × and a backdrop click call `onclose`. |
+| `ConfirmModal`  | A Modal with a message, a confirm button and Cancel, in a form so Enter confirms.                                        |
+| `Popover`       | A `trigger` snippet that toggles content shown beside it, closed by a click outside or Escape.                           |
+| `HelpTooltip`   | A small "?" button that shows help text in a Popover.                                                                    |
+| `Spinner`       | A loading indicator.                                                                                                     |
+| `Checkbox`      | A labelled checkbox: `checked` and `onchange(checked)`.                                                                  |
+| `TextInput`     | A text input with a bindable `value`; other attributes pass through.                                                     |
 
 ## Develop
 
