@@ -28,6 +28,7 @@
 
   let lastAction = $state("none yet");
   let checked = $state(false);
+  let checkedByDefault = $state(true);
   let text = $state("");
 
   type OpenModal =
@@ -329,11 +330,19 @@
 
   <section>
     {@render section("Checkbox")}
-    <Checkbox
-      label="Show details"
-      {checked}
-      onchange={(next) => (checked = next)}
-    />
+    <div class="flex flex-wrap items-center gap-6">
+      <Checkbox
+        label="Show details"
+        {checked}
+        onchange={(next) => (checked = next)}
+      />
+      <Checkbox
+        label="Starts checked"
+        checked={checkedByDefault}
+        onchange={(next) => (checkedByDefault = next)}
+        testId="checked-checkbox"
+      />
+    </div>
   </section>
 
   <section>
