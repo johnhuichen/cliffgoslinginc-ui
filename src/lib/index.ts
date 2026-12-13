@@ -13,6 +13,8 @@ export { default as ConfirmModal } from "./components/ConfirmModal.svelte";
 export { default as CopyField } from "./components/CopyField.svelte";
 export { default as DataTable } from "./components/DataTable.svelte";
 export type { ColumnDef, SortDir } from "./components/DataTable.types";
+export { default as DropdownMenu } from "./components/DropdownMenu.svelte";
+export type { MenuItem, MenuTrigger } from "./components/DropdownMenu.types";
 export { default as Field } from "./components/Field.svelte";
 export type { FieldControl } from "./components/Field.types";
 export { default as HelpTooltip } from "./components/HelpTooltip.svelte";

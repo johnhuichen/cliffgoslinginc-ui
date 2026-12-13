@@ -11,6 +11,7 @@
     ConfirmModal,
     CopyField,
     DataTable,
+    DropdownMenu,
     Field,
     HelpTooltip,
     IconButton,
@@ -32,6 +33,7 @@
     type ButtonSize,
     type ButtonVariant,
     type ColumnDef,
+    type MenuItem,
     type ModalSize,
     type SelectOption,
     type SortDir,
@@ -71,6 +73,27 @@
     { id: "history", label: "History", content: viewHistory },
   ];
   let selectedTab = $state("current");
+
+  let menuChoice = $state("none yet");
+  const accountItems: MenuItem[] = [
+    { label: "Profile", icon: "fa-user", href: "#profile" },
+    {
+      label: "Settings",
+      icon: "fa-gear",
+      onselect: () => (menuChoice = "Settings"),
+    },
+    {
+      label: "Sign out",
+      icon: "fa-right-from-bracket",
+      onselect: () => (menuChoice = "Sign out"),
+    },
+  ];
+  const actionItems: MenuItem[] = [
+    { label: "Rename", onselect: () => (menuChoice = "Rename") },
+    { label: "Duplicate", onselect: () => (menuChoice = "Duplicate") },
+    { label: "Archive (unavailable)", disabled: true },
+    { label: "Delete", onselect: () => (menuChoice = "Delete") },
+  ];
 
   let lastAction = $state("none yet");
   let checked = $state(false);
@@ -706,6 +729,26 @@
     {@render section("Tabs")}
     <Tabs items={viewTabs} bind:value={selectedTab} />
     <p class="mt-2 text-sm text-muted">Selected: {selectedTab}</p>
+  </section>
+
+  <section>
+    {@render section("DropdownMenu")}
+    <div class="flex items-center gap-3">
+      <DropdownMenu items={actionItems} testId="actions-menu">
+        {#snippet trigger(props)}
+          <Button variant="secondary" size="sm" {...props}>
+            Actions
+            <i class="fa-solid fa-chevron-down text-xs" aria-hidden="true"></i>
+          </Button>
+        {/snippet}
+      </DropdownMenu>
+      <span class="text-sm text-muted">Chosen: {menuChoice}</span>
+      <DropdownMenu items={accountItems} class="ml-auto">
+        {#snippet trigger(props)}
+          <IconButton icon="fa-user" aria-label="Account" {...props} />
+        {/snippet}
+      </DropdownMenu>
+    </div>
   </section>
 
   <section>

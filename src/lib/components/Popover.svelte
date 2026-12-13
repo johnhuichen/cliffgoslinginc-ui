@@ -1,12 +1,20 @@
 <script lang="ts">
-  // A trigger that toggles content shown beside it. The content is rendered on `document.body`,
+  // A trigger that toggles content shown next to it. The content is rendered on `document.body`,
   // so a parent's `overflow` or stacking can't clip it.
   import type { Snippet } from "svelte";
 
-  import { floatingStyle, onLayoutChange, portal } from "./floating";
+  import {
+    floatingStyle,
+    onLayoutChange,
+    portal,
+    type Placement,
+  } from "./floating";
 
   let {
     trigger,
+    open = $bindable(false),
+    placement = "beside",
+    padded = true,
     class: extraClass = "",
     contentClass = "",
     testId = "popover",
@@ -14,6 +22,11 @@
   }: {
     /** The element that toggles the popover, usually a button. Gets whether it is open. */
     trigger: Snippet<[{ open: boolean }]>;
+    /** Whether the content is shown; bind it to close the popover from the content. */
+    open?: boolean;
+    placement?: Placement;
+    /** `false` drops the content's padding, for content that fills it edge to edge. */
+    padded?: boolean;
     /** Appended to the trigger wrapper's classes, for layout such as `ml-1`. */
     class?: string;
     /** Appended to the content's classes, such as a width. */
@@ -23,7 +36,6 @@
     children: Snippet;
   } = $props();
 
-  let open = $state(false);
   let triggerElement: HTMLElement | undefined = $state();
   let contentElement: HTMLElement | undefined = $state();
   let position = $state("");
@@ -33,7 +45,7 @@
     position = floatingStyle(
       triggerElement.getBoundingClientRect(),
       contentElement.getBoundingClientRect().height,
-      "beside",
+      placement,
     );
   }
 
@@ -89,7 +101,9 @@
     use:portal
     bind:this={contentElement}
     style={position}
-    class="z-[99] rounded-lg border border-border-subtle bg-white px-4 py-3 text-sm text-slate-700 shadow-lg {contentClass}"
+    class="z-[99] rounded-lg border border-border-subtle bg-white text-sm text-slate-700 shadow-lg {padded
+      ? 'px-4 py-3'
+      : ''} {contentClass}"
     data-testid="{testId}-content"
   >
     {@render children()}

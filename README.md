@@ -55,7 +55,7 @@ Every component takes a `class` for layout such as margins, and a `testId` that 
 | `ConfirmButton` | A two-click button: the first click arms it ("Delete?"), the second runs `onconfirm`.                                                                                           |
 | `Modal`         | A dialog, `size` sm / md / lg, `padded={false}` for edge-to-edge content. Escape, × and a backdrop click call `onclose`.                                                        |
 | `ConfirmModal`  | A Modal with a message, a confirm button and Cancel, in a form so Enter confirms.                                                                                               |
-| `Popover`       | A `trigger` snippet that toggles content shown beside it, closed by a click outside or Escape.                                                                                  |
+| `Popover`       | A `trigger` snippet that toggles content shown beside it, closed by a click outside or Escape. Optional bindable `open`, `placement` and `padded={false}`.                      |
 | `HelpTooltip`   | A small "?" button that opens help text in a Popover on click. For longer explanations, which can hold links.                                                                   |
 | `Tooltip`       | A short `text` label for the element it wraps, shown on hover and focus. `placement` above (default) / below / beside; above and below switch sides when the label doesn't fit. |
 | `ToastStack`    | Shows a `ToastStore`'s toasts stacked in the bottom-right corner, each with a dismiss button.                                                                                   |
@@ -74,6 +74,7 @@ Every component takes a `class` for layout such as margins, and a `testId` that 
 | `Card`          | A bordered container with optional `header` and `footer` snippets.                                                                                                              |
 | `Accordion`     | Collapsible `<details>` sections from `items` (`AccordionItem[]`), with a bindable `open` list of ids. `single` keeps one open at a time.                                       |
 | `Tabs`          | A tab bar with a panel per tab from `items` (`TabItem[]`), with a bindable `value` (the selected id). Arrow keys, Home and End move it.                                         |
+| `DropdownMenu`  | A `trigger` snippet that opens a menu of `items` (`MenuItem[]`: actions and links) below it. Arrow keys move between items; choosing one, a click outside or Escape closes it.  |
 
 ## Label an input with Field
 
@@ -88,6 +89,18 @@ Field's `children` snippet receives the `id` and ARIA attributes to spread on th
 ```
 
 A Checkbox in a Field is named by both Field's label and its own text.
+
+## Open a DropdownMenu from a button
+
+DropdownMenu's `trigger` snippet receives the `id` and ARIA attributes to spread on the button:
+
+```svelte
+<DropdownMenu items={[{ label: "Sign out", onselect: signOut }]}>
+  {#snippet trigger(props)}
+    <IconButton icon="fa-user" aria-label="Account" {...props} />
+  {/snippet}
+</DropdownMenu>
+```
 
 ## Tooltip or HelpTooltip
 

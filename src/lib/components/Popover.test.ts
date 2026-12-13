@@ -158,6 +158,41 @@ describe("Popover", () => {
     expect(content()).not.toBeNull();
   });
 
+  it("opens and closes with its open prop", async () => {
+    const { view, content } = renderPopover({ open: true });
+    expect(content()).not.toBeNull();
+    await view.rerender({ open: false });
+    expect(content()).toBeNull();
+  });
+
+  it("writes its open state back to a bound open", async () => {
+    const written: boolean[] = [];
+    let open = false;
+    const view = render(Popover, {
+      trigger,
+      children,
+      get open() {
+        return open;
+      },
+      set open(next: boolean) {
+        open = next;
+        written.push(next);
+      },
+    });
+    await fireEvent.click(view.getByTestId("toggle"));
+    await fireEvent.click(view.getByTestId("toggle"));
+    expect(written).toEqual([true, false]);
+  });
+
+  it("opens below a trigger with placement below", async () => {
+    const { view, content } = renderPopover({ placement: "below" });
+    mockRect(view.getByTestId("popover-trigger"), 100, 200);
+    await fireEvent.click(view.getByTestId("toggle"));
+    const style = (content() as HTMLElement).style;
+    expect(style.top).toBe("225px");
+    expect(style.left).toBe("100px");
+  });
+
   it("uses the given test ID for its parts", async () => {
     const { view } = renderPopover({ testId: "info" });
     expect(view.queryByTestId("info-trigger")).not.toBeNull();
