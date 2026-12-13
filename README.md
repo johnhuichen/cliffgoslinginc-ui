@@ -26,7 +26,7 @@ In the app's main CSS file, import the theme after Tailwind and Font Awesome, an
 @source "../node_modules/@cliffgoslinginc/ui/dist";
 ```
 
-The theme defines these colour tokens with defaults: `primary`, `primary-hover`, `primary-border`, `danger`, `danger-hover`, `danger-border`, `success`, `border`, `border-subtle` and `muted`. Redefine any of them in the app's own `@theme` block to restyle every component:
+The theme defines these colour tokens with defaults: `primary`, `primary-hover`, `primary-border`, `danger`, `danger-hover`, `danger-border`, `success`, `warning`, `border`, `border-subtle` and `muted`. Redefine any of them in the app's own `@theme` block to restyle every component:
 
 ```css
 @theme {
@@ -68,6 +68,10 @@ Every component takes a `class` for layout such as margins, and a `testId` that 
 | `Field`         | Wraps one TextInput, Textarea, Select or Checkbox with a `label`, optional `hint` and `error`, linked for screen readers.                 |
 | `RadioGroup`    | A `legend` and `options` (`SelectOption[]`) with one selected through a bindable `value`. Arrow keys move the selection.                  |
 | `CopyField`     | A read-only `value` with a button that copies it to the clipboard and shows a check for 2 seconds.                                        |
+| `Badge`         | A small label, `variant` neutral / primary / success / warning / danger.                                                                  |
+| `Alert`         | An inline message box, `variant` info / success / warning / danger, with an optional `title` and, given `ondismiss`, a × button.          |
+| `Card`          | A bordered container with optional `header` and `footer` snippets.                                                                        |
+| `Accordion`     | Collapsible `<details>` sections from `items` (`AccordionItem[]`), with a bindable `open` list of ids. `single` keeps one open at a time. |
 
 ## Label an input with Field
 

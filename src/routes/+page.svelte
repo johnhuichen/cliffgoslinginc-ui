@@ -1,7 +1,11 @@
 <script lang="ts">
   // Every component in every variant and size, to check the look in a browser.
   import {
+    Accordion,
+    Alert,
+    Badge,
     Button,
+    Card,
     Checkbox,
     ConfirmButton,
     ConfirmModal,
@@ -20,6 +24,9 @@
     TextInput,
     ToastStack,
     ToastStore,
+    type AccordionItem,
+    type AlertVariant,
+    type BadgeVariant,
     type ButtonSize,
     type ButtonVariant,
     type ColumnDef,
@@ -32,6 +39,28 @@
   const variants: ButtonVariant[] = ["primary", "secondary", "danger"];
   const sizes: ButtonSize[] = ["md", "sm"];
   const modalSizes: ModalSize[] = ["sm", "md", "lg"];
+  const badgeVariants: BadgeVariant[] = [
+    "neutral",
+    "primary",
+    "success",
+    "warning",
+    "danger",
+  ];
+  const alertVariants: AlertVariant[] = [
+    "info",
+    "success",
+    "warning",
+    "danger",
+  ];
+  let dismissedAlert = $state(false);
+
+  const faqItems: AccordionItem[] = [
+    { id: "what", title: "What is it?", content: faqWhat },
+    { id: "who", title: "Who is it for?", content: faqWho },
+    { id: "cost", title: "What does it cost?", content: faqCost },
+  ];
+  let faqOpen = $state(["what"]);
+  let singleOpen: string[] = $state([]);
 
   let lastAction = $state("none yet");
   let checked = $state(false);
@@ -144,6 +173,18 @@
       {fruits.reduce((sum, fruit) => sum + fruit.stock, 0)}
     </td>
   </tr>
+{/snippet}
+
+{#snippet faqWhat()}
+  A set of Svelte components shared by several apps.
+{/snippet}
+
+{#snippet faqWho()}
+  Anyone building one of those apps.
+{/snippet}
+
+{#snippet faqCost()}
+  Nothing; it's MIT licensed.
 {/snippet}
 
 {#snippet section(title: string)}
@@ -521,6 +562,97 @@
         testId="size-radio-group"
       />
       <span class="text-sm text-muted">Value: {period}, {size ?? "none"}</span>
+    </div>
+  </section>
+
+  <section>
+    {@render section("Badge")}
+    <div class="flex flex-wrap items-center gap-3">
+      {#each badgeVariants as variant (variant)}
+        <Badge {variant}>{variant}</Badge>
+      {/each}
+      <Badge variant="success">
+        <i class="fa-solid fa-check" aria-hidden="true"></i>
+        With icon
+      </Badge>
+    </div>
+  </section>
+
+  <section>
+    {@render section("Alert")}
+    <div class="flex flex-col gap-3">
+      {#each alertVariants as variant (variant)}
+        <Alert {variant} title="A {variant} alert">
+          The message explains what happened and what to do next.
+        </Alert>
+      {/each}
+      <Alert>Without a title.</Alert>
+      {#if dismissedAlert}
+        <Button
+          variant="secondary"
+          size="sm"
+          class="self-start"
+          onclick={() => (dismissedAlert = false)}
+        >
+          Show the dismissible alert
+        </Button>
+      {:else}
+        <Alert
+          variant="warning"
+          title="Dismissible"
+          ondismiss={() => (dismissedAlert = true)}
+          testId="dismissible-alert"
+        >
+          The × removes this alert.
+        </Alert>
+      {/if}
+    </div>
+  </section>
+
+  <section>
+    {@render section("Card")}
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
+      <Card>Body only.</Card>
+      <Card>
+        {#snippet header()}
+          Header
+          <Badge variant="primary" class="ml-auto">New</Badge>
+        {/snippet}
+        A header with a title and a badge.
+      </Card>
+      <Card testId="footer-card">
+        {#snippet header()}
+          Header and footer
+        {/snippet}
+        A header above and actions below.
+        {#snippet footer()}
+          <Button size="sm">Save</Button>
+          <Button variant="secondary" size="sm">Cancel</Button>
+        {/snippet}
+      </Card>
+    </div>
+  </section>
+
+  <section>
+    {@render section("Accordion")}
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+      <div class="flex flex-col gap-2">
+        <Accordion items={faqItems} bind:open={faqOpen} />
+        <span class="text-sm text-muted">
+          Open: {faqOpen.join(", ") || "none"}
+        </span>
+      </div>
+      <div class="flex flex-col gap-2">
+        <Accordion
+          items={faqItems}
+          single
+          bind:open={singleOpen}
+          testId="single-accordion"
+        />
+        <span class="text-sm text-muted">
+          One at a time. Open: {singleOpen.join(", ") || "none"}
+        </span>
+      </div>
     </div>
   </section>
 

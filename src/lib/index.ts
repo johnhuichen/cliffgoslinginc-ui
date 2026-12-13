@@ -1,5 +1,12 @@
+export { default as Accordion } from "./components/Accordion.svelte";
+export type { AccordionItem } from "./components/Accordion.types";
+export { default as Alert } from "./components/Alert.svelte";
+export type { AlertVariant } from "./components/Alert.types";
+export { default as Badge } from "./components/Badge.svelte";
+export type { BadgeVariant } from "./components/Badge.types";
 export { default as Button } from "./components/Button.svelte";
 export type { ButtonSize, ButtonVariant } from "./components/Button.types";
+export { default as Card } from "./components/Card.svelte";
 export { default as Checkbox } from "./components/Checkbox.svelte";
 export { default as ConfirmButton } from "./components/ConfirmButton.svelte";
 export { default as ConfirmModal } from "./components/ConfirmModal.svelte";
