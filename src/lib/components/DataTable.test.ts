@@ -55,7 +55,10 @@ function renderTable(props: Record<string, unknown> = {}) {
     ...props,
   };
   const result = render(DataTable, tableProps);
-  return { ...result, onSortChange };
+  const rerender = result.rerender as (
+    props: Record<string, unknown>,
+  ) => Promise<void>;
+  return { ...result, rerender, onSortChange };
 }
 
 describe("DataTable — rendering", () => {
@@ -191,5 +194,438 @@ describe("DataTable — sort state", () => {
     expect(
       getByTestId("data-table-header-score").hasAttribute("aria-sort"),
     ).toBe(false);
+  });
+});
+
+describe("DataTable — group headings", () => {
+  const groupRows: Row[] = [
+    { id: 1, name: "Alpha", score: 1 },
+    { id: 2, name: "Beta", score: 1 },
+    { id: 3, name: "Gamma", score: 2 },
+    { id: 4, name: "Delta", score: 1 },
+  ];
+  const groupOf = (row: Row) => `Group ${row.score}`;
+
+  /** The table's body in order: heading text for a heading, the name for a row. */
+  function bodyOrder(getByTestId: (id: string) => HTMLElement) {
+    return Array.from(getByTestId("data-table").querySelectorAll("tbody tr"))
+      .map((tr) => tr as HTMLElement)
+      .map((tr) =>
+        tr.dataset.testid === "data-table-row"
+          ? (within(tr).getAllByTestId("cell")[0].textContent ?? "").trim()
+          : (tr.textContent ?? "").trim(),
+      );
+  }
+
+  it("renders no headings without groupOf", () => {
+    const { queryAllByTestId } = renderTable({ rows: groupRows });
+    expect(queryAllByTestId("data-table-group")).toHaveLength(0);
+  });
+
+  it("puts a heading before the first row and before each change of group, in the caller's order", () => {
+    const { getByTestId } = renderTable({ rows: groupRows, groupOf });
+    expect(bodyOrder(getByTestId)).toEqual([
+      "Group 1",
+      "Alpha",
+      "Beta",
+      "Group 2",
+      "Gamma",
+      "Group 1",
+      "Delta",
+    ]);
+  });
+
+  it("renders no heading when there are no rows", () => {
+    const { queryAllByTestId } = renderTable({ rows: [], groupOf });
+    expect(queryAllByTestId("data-table-group")).toHaveLength(0);
+  });
+
+  it("spans every column", () => {
+    const { getAllByTestId } = renderTable({ rows: groupRows, groupOf });
+    for (const heading of getAllByTestId("data-table-group")) {
+      expect(heading.getAttribute("colspan")).toBe("2");
+    }
+  });
+});
+
+describe("DataTable — paging", () => {
+  const labelCell = (key: string) =>
+    createRawSnippet<[Row]>(() => ({
+      render: () => `<span>${key}</span>`,
+    }));
+
+  /** A label column plus `count` paged columns named c1..c<count>, labelled "L<n>". */
+  function makeColumns(count: number): ColumnDef<Row>[] {
+    return [
+      { key: "name", label: "Name", render: nameCell },
+      ...Array.from({ length: count }, (_, i) => ({
+        key: `c${i + 1}`,
+        label: `L${i + 1}`,
+        render: labelCell(`c${i + 1}`),
+      })),
+    ];
+  }
+
+  const shown = (getByTestId: (id: string) => HTMLElement) =>
+    Array.from(
+      getByTestId("data-table").querySelectorAll("thead [data-testid]"),
+    ).map((th) =>
+      th.getAttribute("data-testid")!.replace("data-table-header-", ""),
+    );
+
+  const label = (getByTestId: (id: string) => HTMLElement, id: string) =>
+    getByTestId(id).textContent?.replace(/\s+/g, " ").trim();
+
+  it("splits pages from the start end, with the short page at the far end", async () => {
+    const { getByTestId } = renderTable({
+      columns: makeColumns(8),
+      maxColumns: 3,
+    });
+    const pages: string[][] = [];
+    for (let i = 0; i < 3; i++) {
+      pages.push(shown(getByTestId));
+      if (i < 2) await fireEvent.click(getByTestId("data-table-next"));
+    }
+    expect(pages).toEqual([
+      ["name", "c1", "c2", "c3"],
+      ["name", "c4", "c5", "c6"],
+      ["name", "c7", "c8"],
+    ]);
+  });
+
+  it("with start last, opens on the last page and the short page is the oldest", async () => {
+    const { getByTestId } = renderTable({
+      columns: makeColumns(8),
+      maxColumns: 3,
+      start: "last",
+    });
+    const pages: string[][] = [];
+    for (let i = 0; i < 3; i++) {
+      pages.unshift(shown(getByTestId));
+      if (i < 2) await fireEvent.click(getByTestId("data-table-previous"));
+    }
+    expect(pages).toEqual([
+      ["name", "c1", "c2"],
+      ["name", "c3", "c4", "c5"],
+      ["name", "c6", "c7", "c8"],
+    ]);
+  });
+
+  it("shows counts on buttons that have a page and none, disabled, on those that don't", async () => {
+    const { getByTestId } = renderTable({
+      columns: makeColumns(8),
+      maxColumns: 3,
+      start: "last",
+    });
+    const prev = getByTestId("data-table-previous") as HTMLButtonElement;
+    const next = getByTestId("data-table-next") as HTMLButtonElement;
+    expect(label(getByTestId, "data-table-previous")).toBe("‹ Previous 3");
+    expect(prev.disabled).toBe(false);
+    expect(label(getByTestId, "data-table-next")).toBe("Next ›");
+    expect(next.disabled).toBe(true);
+
+    await fireEvent.click(prev);
+    expect(label(getByTestId, "data-table-previous")).toBe("‹ Previous 2");
+    expect(label(getByTestId, "data-table-next")).toBe("Next 3 ›");
+    expect(next.disabled).toBe(false);
+
+    await fireEvent.click(prev);
+    expect(label(getByTestId, "data-table-previous")).toBe("‹ Previous");
+    expect(prev.disabled).toBe(true);
+  });
+
+  it("disables Previous on the first page for start first", () => {
+    const { getByTestId } = renderTable({
+      columns: makeColumns(8),
+      maxColumns: 3,
+    });
+    expect(label(getByTestId, "data-table-previous")).toBe("‹ Previous");
+    expect(
+      (getByTestId("data-table-previous") as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(label(getByTestId, "data-table-next")).toBe("Next 3 ›");
+  });
+
+  it("has no range text", () => {
+    const { queryByTestId, container } = renderTable({
+      columns: makeColumns(8),
+      maxColumns: 3,
+    });
+    expect(queryByTestId("data-table-range")).toBeNull();
+    expect(container.textContent).not.toContain("Showing");
+  });
+
+  it.each(["fit", "full"])(
+    "puts the controls and the table in one wrapper with width %s",
+    (width) => {
+      const { getByTestId } = renderTable({
+        columns: makeColumns(8),
+        maxColumns: 3,
+        width,
+      });
+      const table = getByTestId("data-table");
+      const wrapper = getByTestId("data-table-previous").closest(
+        "div:has(> div > table)",
+      ) as HTMLElement;
+      expect(wrapper).not.toBeNull();
+      expect(wrapper.contains(getByTestId("data-table-next"))).toBe(true);
+      expect(wrapper.contains(table)).toBe(true);
+      // Only the table scrolls sideways; the controls are outside the scroller.
+      const scroller = table.parentElement as HTMLElement;
+      expect(scroller.classList).toContain("overflow-x-auto");
+      expect(scroller.contains(getByTestId("data-table-previous"))).toBe(false);
+      expect(wrapper.classList).not.toContain("overflow-x-auto");
+      // Fit: the wrapper follows the table's width, capped at the container's.
+      expect(wrapper.classList.contains("w-fit")).toBe(width === "fit");
+      expect(wrapper.classList.contains("max-w-full")).toBe(width === "fit");
+    },
+  );
+
+  it("keeps the single scrolling wrapper for a table without paging", () => {
+    const { getByTestId } = renderTable({
+      columns: makeColumns(2),
+      maxColumns: 3,
+      width: "fit",
+      class: "mt-4",
+    });
+    const wrapper = getByTestId("data-table").closest(
+      ".overflow-x-auto",
+    ) as HTMLElement;
+    expect(wrapper.classList).toContain("mt-4");
+    expect(wrapper.classList).not.toContain("w-fit");
+  });
+
+  it("marks both buttons with data-pager-control", () => {
+    const { getByTestId } = renderTable({
+      columns: makeColumns(8),
+      maxColumns: 3,
+    });
+    expect(
+      getByTestId("data-table-previous").hasAttribute("data-pager-control"),
+    ).toBe(true);
+    expect(
+      getByTestId("data-table-next").hasAttribute("data-pager-control"),
+    ).toBe(true);
+  });
+
+  it("renders cells only for the visible columns", () => {
+    const { getAllByTestId, queryByTestId } = renderTable({
+      columns: makeColumns(8),
+      maxColumns: 3,
+    });
+    expect(getAllByTestId("data-table-cell-c1")).toHaveLength(3);
+    expect(queryByTestId("data-table-cell-c4")).toBeNull();
+    expect(getAllByTestId("data-table-cell-name")).toHaveLength(3);
+  });
+
+  it.each<[number, number | undefined]>([
+    [3, 3],
+    [2, 3],
+    [8, undefined],
+  ])(
+    "shows every column and no controls with %i paged columns and maxColumns %s",
+    (count, maxColumns) => {
+      const { getByTestId, queryByTestId } = renderTable({
+        columns: makeColumns(count),
+        maxColumns,
+      });
+      expect(shown(getByTestId)).toHaveLength(count + 1);
+      expect(queryByTestId("data-table-previous")).toBeNull();
+      expect(queryByTestId("data-table-next")).toBeNull();
+    },
+  );
+
+  it("returns to the start page when the column keys change, but not for a rebuilt array with the same keys", async () => {
+    const { getByTestId, rerender } = renderTable({
+      columns: makeColumns(8),
+      maxColumns: 3,
+    });
+    await fireEvent.click(getByTestId("data-table-next"));
+    expect(shown(getByTestId)).toEqual(["name", "c4", "c5", "c6"]);
+
+    await rerender({ columns: makeColumns(8) });
+    expect(shown(getByTestId)).toEqual(["name", "c4", "c5", "c6"]);
+
+    await rerender({ columns: makeColumns(9) });
+    expect(shown(getByTestId)).toEqual(["name", "c1", "c2", "c3"]);
+  });
+
+  it("does not bring back an old page when the column keys change back", async () => {
+    const { getByTestId, rerender } = renderTable({
+      columns: makeColumns(8),
+      maxColumns: 3,
+    });
+    await fireEvent.click(getByTestId("data-table-next"));
+    await rerender({ columns: makeColumns(9) });
+    await rerender({ columns: makeColumns(8) });
+    expect(shown(getByTestId)).toEqual(["name", "c1", "c2", "c3"]);
+  });
+
+  it("returns to the last page for start last when the column keys change", async () => {
+    const { getByTestId, rerender } = renderTable({
+      columns: makeColumns(8),
+      maxColumns: 3,
+      start: "last",
+    });
+    await fireEvent.click(getByTestId("data-table-previous"));
+    await rerender({ columns: makeColumns(9) });
+    expect(shown(getByTestId)).toEqual(["name", "c7", "c8", "c9"]);
+  });
+
+  it("clamps the page when maxColumns shrinks the page count", async () => {
+    const { getByTestId, rerender } = renderTable({
+      columns: makeColumns(21),
+      maxColumns: 6,
+    });
+    for (let i = 0; i < 3; i++) {
+      await fireEvent.click(getByTestId("data-table-next"));
+    }
+    expect(shown(getByTestId)).toEqual(["name", "c19", "c20", "c21"]);
+
+    await rerender({ maxColumns: 10 });
+    expect(shown(getByTestId)).toEqual(["name", "c21"]);
+  });
+
+  it("spans emptyMessage and group headings over the visible columns", () => {
+    const columns = makeColumns(8);
+    const { getByTestId, getAllByTestId, rerender } = renderTable({
+      columns,
+      maxColumns: 3,
+      groupOf: () => "All",
+    });
+    expect(getAllByTestId("data-table-group")[0].getAttribute("colspan")).toBe(
+      "4",
+    );
+    return rerender({ rows: [], emptyMessage: "None" }).then(() => {
+      expect(getByTestId("data-table-empty").getAttribute("colspan")).toBe("4");
+    });
+  });
+
+  it("keeps sorting working for a column on another page", async () => {
+    const columns = makeColumns(8).map((col) =>
+      col.key === "c5" ? { ...col, compare: () => 0 } : col,
+    );
+    const { getByTestId, onSortChange } = renderTable({
+      columns,
+      maxColumns: 3,
+      sortCol: "c5",
+      sortDir: "asc",
+    });
+    await fireEvent.click(getByTestId("data-table-next"));
+    expect(getByTestId("data-table-header-c5").getAttribute("aria-sort")).toBe(
+      "ascending",
+    );
+    await fireEvent.click(getByTestId("data-table-sort-c5"));
+    expect(onSortChange).toHaveBeenCalledWith("c5", "desc");
+  });
+});
+
+describe("DataTable — column minimum widths", () => {
+  function makeColumns(count: number): ColumnDef<Row>[] {
+    return [
+      { key: "name", label: "Name", render: nameCell },
+      ...Array.from({ length: count }, (_, i) => ({
+        key: `c${i + 1}`,
+        label: `L${i + 1}`,
+        render: nameCell,
+      })),
+    ];
+  }
+
+  const minWidths = (cells: HTMLElement[]) =>
+    cells.map((cell) => cell.style.minWidth);
+
+  it("sets firstColumnMinWidth on the first column's header and cells only", () => {
+    const { getByTestId, getAllByTestId } = renderTable({
+      columns: makeColumns(2),
+      firstColumnMinWidth: "14rem",
+    });
+    expect(getByTestId("data-table-header-name").style.minWidth).toBe("14rem");
+    expect(minWidths(getAllByTestId("data-table-cell-name"))).toEqual([
+      "14rem",
+      "14rem",
+      "14rem",
+    ]);
+    expect(getByTestId("data-table-header-c1").style.minWidth).toBe("");
+    expect(minWidths(getAllByTestId("data-table-cell-c2"))).toEqual([
+      "",
+      "",
+      "",
+    ]);
+  });
+
+  it("sets columnMinWidth on every column but the first", () => {
+    const { getByTestId, getAllByTestId } = renderTable({
+      columns: makeColumns(2),
+      columnMinWidth: "6.5rem",
+    });
+    expect(getByTestId("data-table-header-name").style.minWidth).toBe("");
+    expect(getByTestId("data-table-header-c1").style.minWidth).toBe("6.5rem");
+    expect(getByTestId("data-table-header-c2").style.minWidth).toBe("6.5rem");
+    expect(minWidths(getAllByTestId("data-table-cell-name"))).toEqual([
+      "",
+      "",
+      "",
+    ]);
+    expect(minWidths(getAllByTestId("data-table-cell-c1"))).toEqual([
+      "6.5rem",
+      "6.5rem",
+      "6.5rem",
+    ]);
+  });
+
+  it.each(["full", "fit"])("applies with width %s", (width) => {
+    const { getByTestId } = renderTable({
+      columns: makeColumns(1),
+      width,
+      firstColumnMinWidth: "10rem",
+      columnMinWidth: "5rem",
+    });
+    expect(getByTestId("data-table-header-name").style.minWidth).toBe("10rem");
+    expect(getByTestId("data-table-header-c1").style.minWidth).toBe("5rem");
+  });
+
+  it("applies to the visible columns when paging", async () => {
+    const { getByTestId, getAllByTestId } = renderTable({
+      columns: makeColumns(5),
+      maxColumns: 2,
+      firstColumnMinWidth: "10rem",
+      columnMinWidth: "5rem",
+    });
+    await fireEvent.click(getByTestId("data-table-next"));
+    expect(getByTestId("data-table-header-name").style.minWidth).toBe("10rem");
+    expect(getByTestId("data-table-header-c3").style.minWidth).toBe("5rem");
+    expect(minWidths(getAllByTestId("data-table-cell-c4"))).toEqual([
+      "5rem",
+      "5rem",
+      "5rem",
+    ]);
+  });
+
+  it("leaves group headings without a min-width", () => {
+    const { getAllByTestId } = renderTable({
+      columns: makeColumns(1),
+      groupOf: () => "G",
+      firstColumnMinWidth: "10rem",
+      columnMinWidth: "5rem",
+    });
+    expect(getAllByTestId("data-table-group")[0].style.minWidth).toBe("");
+  });
+
+  it("keeps the widths on the same columns after sorting", async () => {
+    const { getByTestId, rerender } = renderTable({
+      columns: sortableColumns,
+      firstColumnMinWidth: "10rem",
+      columnMinWidth: "5rem",
+    });
+    await rerender({ sortCol: "score", sortDir: "desc" });
+    expect(getByTestId("data-table-header-name").style.minWidth).toBe("10rem");
+    expect(getByTestId("data-table-header-score").style.minWidth).toBe("5rem");
+  });
+
+  it("sets no min-width without the props", () => {
+    const { getByTestId } = renderTable({ columns: makeColumns(1) });
+    expect(getByTestId("data-table-header-name").style.minWidth).toBe("");
+    expect(getByTestId("data-table-header-c1").style.minWidth).toBe("");
   });
 });
