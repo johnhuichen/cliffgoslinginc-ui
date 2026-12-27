@@ -48,33 +48,33 @@ The theme defines these colour tokens with defaults: `primary`, `primary-hover`,
 
 Every component takes a `class` for layout such as margins, and a `testId` that sets its `data-testid`.
 
-| Component       | Use                                                                                                                                                                                      |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Button`        | Every text button. `variant` primary / secondary / danger, `size` md / sm, `href` for links.                                                                                             |
-| `IconButton`    | Icon-only utility actions such as copy or close. Takes a Font Awesome `icon` and `aria-label`.                                                                                           |
-| `ConfirmButton` | A two-click button: the first click arms it ("Delete?"), the second runs `onconfirm`.                                                                                                    |
-| `Modal`         | A dialog, `size` sm / md / lg, `padded={false}` for edge-to-edge content. Escape, × and a backdrop click call `onclose`.                                                                 |
-| `ConfirmModal`  | A Modal with a message, a confirm button and Cancel, in a form so Enter confirms.                                                                                                        |
-| `Popover`       | A `trigger` snippet that toggles content shown beside it, closed by a click outside or Escape. Optional bindable `open`, `placement` and `padded={false}`.                               |
-| `HelpTooltip`   | A small "?" button that opens help text in a Popover on click. For longer explanations, which can hold links.                                                                            |
-| `Tooltip`       | A short `text` label for the element it wraps, shown on hover and focus. `placement` above (default) / below / beside; above and below switch sides when the label doesn't fit.          |
-| `ToastStack`    | Shows a `ToastStore`'s toasts stacked in the bottom-right corner, each with a dismiss button.                                                                                            |
-| `DataTable`     | A table of `ColumnDef<Row>` columns rendered by snippets, with optional three-state sorting, `rowClass`, a footer, column paging (`maxColumns`, `start`) and group headings (`groupOf`). |
-| `Spinner`       | A loading indicator.                                                                                                                                                                     |
-| `Checkbox`      | A labelled checkbox: `checked` and `onchange(checked)`.                                                                                                                                  |
-| `TextInput`     | A text input with a bindable `value`; other attributes pass through.                                                                                                                     |
-| `Textarea`      | TextInput for multi-line text, with optional `onsubmit` (Ctrl+Enter or Cmd+Enter) and `oncancel` (Escape). Plain Enter starts a new line.                                                |
-| `Select`        | A native select styled like TextInput: `options` (`SelectOption[]`), a bindable `value` and an optional disabled `placeholder`.                                                          |
-| `Switch`        | An on/off toggle: `label`, `checked` and `onchange(checked)`.                                                                                                                            |
-| `Field`         | Wraps one TextInput, Textarea, Select or Checkbox with a `label`, optional `hint` and `error`, linked for screen readers.                                                                |
-| `RadioGroup`    | A `legend` and `options` (`SelectOption[]`) with one selected through a bindable `value`. Arrow keys move the selection.                                                                 |
-| `CopyField`     | A read-only `value` with a button that copies it to the clipboard and shows a check for 2 seconds.                                                                                       |
-| `Badge`         | A small label, `variant` neutral / primary / success / warning / danger.                                                                                                                 |
-| `Alert`         | An inline message box, `variant` info / success / warning / danger, with an optional `title` and, given `ondismiss`, a × button.                                                         |
-| `Card`          | A bordered container with optional `header` and `footer` snippets.                                                                                                                       |
-| `Accordion`     | Collapsible `<details>` sections from `items` (`AccordionItem[]`), with a bindable `open` list of ids. `single` keeps one open at a time.                                                |
-| `Tabs`          | A tab bar with a panel per tab from `items` (`TabItem[]`), with a bindable `value` (the selected id). Arrow keys, Home and End move it.                                                  |
-| `DropdownMenu`  | A `trigger` snippet that opens a menu of `items` (`MenuItem[]`: actions and links) below it. Arrow keys move between items; choosing one, a click outside or Escape closes it.           |
+| Component       | Use                                                                                                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`        | Every text button. `variant` primary / secondary / danger, `size` md / sm, `href` for links.                                                                                                         |
+| `IconButton`    | Icon-only utility actions such as copy or close. Takes a Font Awesome `icon` and `aria-label`.                                                                                                       |
+| `ConfirmButton` | A two-click button: the first click arms it ("Delete?"), the second runs `onconfirm`.                                                                                                                |
+| `Modal`         | A dialog, `size` sm / md / lg, `padded={false}` for edge-to-edge content. Escape, × and a backdrop click call `onclose`.                                                                             |
+| `ConfirmModal`  | A Modal with a message, a confirm button and Cancel, in a form so Enter confirms.                                                                                                                    |
+| `Popover`       | A `trigger` snippet that toggles content shown beside it, closed by a click outside or Escape. Optional bindable `open`, `placement` and `padded={false}`.                                           |
+| `HelpTooltip`   | A small "?" button that opens help text in a Popover on click. For longer explanations, which can hold links.                                                                                        |
+| `Tooltip`       | A short `text` label for the element it wraps, shown on hover and focus. `placement` above (default) / below / beside; above and below switch sides when the label doesn't fit.                      |
+| `ToastStack`    | Shows a `ToastStore`'s toasts stacked in the bottom-right corner, each with a dismiss button.                                                                                                        |
+| `DataTable`     | A table of `ColumnDef<Row>` columns rendered by snippets, with optional three-state sorting, `rowClass`, a footer, column paging and padding (`numColumns`, `start`) and group headings (`groupOf`). |
+| `Spinner`       | A loading indicator.                                                                                                                                                                                 |
+| `Checkbox`      | A labelled checkbox: `checked` and `onchange(checked)`.                                                                                                                                              |
+| `TextInput`     | A text input with a bindable `value`; other attributes pass through.                                                                                                                                 |
+| `Textarea`      | TextInput for multi-line text, with optional `onsubmit` (Ctrl+Enter or Cmd+Enter) and `oncancel` (Escape). Plain Enter starts a new line.                                                            |
+| `Select`        | A native select styled like TextInput: `options` (`SelectOption[]`), a bindable `value` and an optional disabled `placeholder`.                                                                      |
+| `Switch`        | An on/off toggle: `label`, `checked` and `onchange(checked)`.                                                                                                                                        |
+| `Field`         | Wraps one TextInput, Textarea, Select or Checkbox with a `label`, optional `hint` and `error`, linked for screen readers.                                                                            |
+| `RadioGroup`    | A `legend` and `options` (`SelectOption[]`) with one selected through a bindable `value`. Arrow keys move the selection.                                                                             |
+| `CopyField`     | A read-only `value` with a button that copies it to the clipboard and shows a check for 2 seconds.                                                                                                   |
+| `Badge`         | A small label, `variant` neutral / primary / success / warning / danger.                                                                                                                             |
+| `Alert`         | An inline message box, `variant` info / success / warning / danger, with an optional `title` and, given `ondismiss`, a × button.                                                                     |
+| `Card`          | A bordered container with optional `header` and `footer` snippets.                                                                                                                                   |
+| `Accordion`     | Collapsible `<details>` sections from `items` (`AccordionItem[]`), with a bindable `open` list of ids. `single` keeps one open at a time.                                                            |
+| `Tabs`          | A tab bar with a panel per tab from `items` (`TabItem[]`), with a bindable `value` (the selected id). Arrow keys, Home and End move it.                                                              |
+| `DropdownMenu`  | A `trigger` snippet that opens a menu of `items` (`MenuItem[]`: actions and links) below it. Arrow keys move between items; choosing one, a click outside or Escape closes it.                       |
 
 ## Label an input with Field
 
@@ -139,15 +139,21 @@ DataTable shows sort buttons on columns with a `compare` when it's given `onSort
 <DataTable
   {columns}
   {rows}
-  maxColumns={6}
+  numColumns={6}
   start="last"
   groupOf={(row) => row.statement}
 />
 ```
 
-With `maxColumns` set and more than that many columns after the first, DataTable shows `maxColumns` of them at a time, with a row above the table holding a "‹ Previous n" button and a "Next n ›" button. The row is as wide as the table: with `width="fit"` Previous lines up with the table's left edge and Next with its right edge. When the table is wider than its container it scrolls sideways under the row, and the row stays in view at the container's width. The first column always shows. `start` (`"first"` by default, or `"last"`) is the end the table opens on and the end the pages are counted from, so with `"last"` any short page is the oldest. The table returns to its start page when the list of column keys changes.
+With `numColumns` set, DataTable always shows exactly that many columns after the first, so tables with the same widths are the same width.
 
-`groupOf` adds a full-width heading row before the first row and before each row whose group differs from the previous row's. Rows keep the order given, so a group that comes back gets another heading. The headings span the visible columns.
+**More columns than `numColumns`:** it pages through them in full windows of `numColumns`, with a row above the table holding a "‹ Previous n" button and a "Next n ›" button. The row is as wide as the table: with `width="fit"` Previous lines up with the table's left edge and Next with its right edge. When the table is wider than its container it scrolls sideways under the row, and the row stays in view at the container's width. The first column always shows. `start` (`"first"` by default, or `"last"`) is the end the table opens on and the end the pages are counted from, in steps of `numColumns`. The page at the far end is also a full window, so it overlaps its neighbour instead of being short. With 21 columns after the first, `numColumns={6}` and `start="last"`, the pages show columns 16–21, 10–15, 4–9 and 1–6 (the last shares 4–6 with the one before it); with `start="first"` they show 1–6, 7–12, 13–18 and 16–21. The number on a button is how many columns that page brings into view that the current page doesn't show: on the page showing 4–9, Previous says "Previous 3" because columns 1–3 come into view. A button with no page in its direction is disabled and shows no number. The table returns to its start page when the list of column keys changes.
+
+**`numColumns` columns or fewer:** there is no paging and no controls. The table shows its columns, then blank columns on the right to make up `numColumns`, so it is as wide as a full page of a paged table with the same widths. A blank column has an empty header and empty cells, takes `columnMinWidth` like any other column and has no sort button. Group headings and `emptyMessage` span the blank columns. Blank columns use the keys `__blank-0`, `__blank-1` and so on, so their test IDs are `<testId>-header-__blank-0` and `<testId>-cell-__blank-0`.
+
+Without `numColumns` the table shows every column.
+
+`groupOf` adds a full-width heading row before the first row and before each row whose group differs from the previous row's. Rows keep the order given, so a group that comes back gets another heading. The headings span the visible columns, blank ones included.
 
 The two pager buttons carry `data-pager-control`. An app that exports the page from the DOM can remove `[data-pager-control]` elements. Test IDs: `<testId>-previous`, `<testId>-next` and `<testId>-group`.
 

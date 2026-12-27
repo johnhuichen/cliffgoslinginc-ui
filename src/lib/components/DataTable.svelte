@@ -16,7 +16,7 @@
     emptyMessage = undefined,
     footer = undefined,
     rowClass = undefined,
-    maxColumns = undefined,
+    numColumns = undefined,
     start = "first",
     groupOf = undefined,
     firstColumnMinWidth = undefined,
@@ -35,9 +35,10 @@
     footer?: Snippet;
     /** Extra classes for a row's `<tr>`, such as a highlight across the whole row. */
     rowClass?: (row: T) => string | undefined;
-    /** When set and the table has more than this many columns after the first, show this many at a
-     *  time, with Previous / Next controls above the table. The first column is always shown. */
-    maxColumns?: number;
+    /** Always show exactly this many columns after the first. With more, page through them in
+     *  windows of this many, with Previous / Next controls above the table; with fewer, add blank
+     *  columns on the right. The first column is always shown. */
+    numColumns?: number;
     /** Which end of the columns a paged table opens on, and which end its pages are counted from. */
     start?: "first" | "last";
     /** When set, a full-width heading row with this text comes before each run of rows whose group
@@ -49,7 +50,7 @@
     columnMinWidth?: string;
     /** Appended to the outermost wrapper's classes, for layout such as `mt-4`. */
     class?: string;
-    /** The table's test ID and the prefix of its parts': `<testId>-row`, `-header-<key>`, `-cell-<key>`, `-sort-<key>`, `-group`, `-previous`, `-next` and `-empty`. */
+    /** The table's test ID and the prefix of its parts': `<testId>-row`, `-header-<key>`, `-cell-<key>`, `-sort-<key>`, `-group`, `-previous`, `-next` and `-empty`. Blank padding columns use the keys `__blank-0`, `__blank-1`, … in the header and cell IDs. */
     testId?: string;
   } = $props();
 
@@ -66,17 +67,19 @@
 
   const pagedColumns = $derived(columns.slice(1));
 
-  /** `[from, to)` ranges into `pagedColumns`, in column order. Only the far end's page can be short. */
+  /** `[from, to)` ranges into `pagedColumns`, in column order. Every page is a full window of
+   *  `numColumns`: counted from the `start` end in steps of `numColumns`, the page at the far end is
+   *  moved against that end, so it overlaps its neighbour instead of being short. */
   const pages = $derived.by(() => {
     const total = pagedColumns.length;
-    if (!maxColumns || total <= maxColumns) return [];
-    const count = Math.ceil(total / maxColumns);
+    if (!numColumns || total <= numColumns) return [];
+    const count = Math.ceil(total / numColumns);
     return Array.from({ length: count }, (_, i): [number, number] => {
-      if (start === "first") {
-        return [i * maxColumns, Math.min(total, (i + 1) * maxColumns)];
-      }
-      const to = total - (count - 1 - i) * maxColumns;
-      return [Math.max(0, to - maxColumns), to];
+      const from =
+        start === "first"
+          ? Math.min(i * numColumns, total - numColumns)
+          : Math.max(0, total - (count - i) * numColumns);
+      return [from, from + numColumns];
     });
   });
 
@@ -89,7 +92,7 @@
       chosen = { keys: "", page: 0 };
     }
   });
-  // A page index kept across a change of `maxColumns` or `start` is clamped into the new range.
+  // A page index kept across a change of `numColumns` or `start` is clamped into the new range.
   const page = $derived(
     Math.max(
       0,
@@ -104,14 +107,35 @@
     ),
   );
 
+  /** Blank columns that pad a table with fewer than `numColumns` columns after the first. */
+  const blankColumns = $derived(
+    numColumns && pagedColumns.length < numColumns
+      ? Array.from(
+          { length: numColumns - pagedColumns.length },
+          (_, i): ColumnDef<T> => ({
+            key: `__blank-${i}`,
+            label: "",
+            render: blankCell,
+          }),
+        )
+      : [],
+  );
+
   const visibleColumns = $derived(
     pages.length === 0
-      ? columns
+      ? [...columns, ...blankColumns]
       : [columns[0], ...pagedColumns.slice(...pages[page])],
   );
 
-  const pageSize = (i: number) =>
-    i >= 0 && i < pages.length ? pages[i][1] - pages[i][0] : 0;
+  /** How many columns page `i` brings into view that the current page doesn't show. */
+  function newColumns(i: number): number {
+    if (i < 0 || i >= pages.length) return 0;
+    const [from, to] = pages[i];
+    const [curFrom, curTo] = pages[page];
+    return (
+      to - from - Math.max(0, Math.min(to, curTo) - Math.max(from, curFrom))
+    );
+  }
 
   function cellClass(col: ColumnDef<T>): string {
     return clsx("data-table-cell", alignClass[col.align ?? "left"], col.class);
@@ -143,6 +167,8 @@
   }
 </script>
 
+{#snippet blankCell()}{/snippet}
+
 <!-- Paged: one wrapper holds the controls and the scrolling table, so the controls are as wide as the
      table (`w-fit max-w-full` for "fit") and stay put while the table scrolls sideways. -->
 <div
@@ -154,8 +180,8 @@
   )}
 >
   {#if pages.length > 0}
-    {@const previous = pageSize(page - 1)}
-    {@const next = pageSize(page + 1)}
+    {@const previous = newColumns(page - 1)}
+    {@const next = newColumns(page + 1)}
     <div class="mb-2 flex items-center justify-between gap-3 text-sm">
       <Button
         variant="secondary"
