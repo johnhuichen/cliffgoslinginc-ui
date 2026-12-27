@@ -145,11 +145,30 @@ DataTable shows sort buttons on columns with a `compare` when it's given `onSort
 />
 ```
 
-With `maxColumns` set and more than that many columns after the first, DataTable shows `maxColumns` of them at a time, with a row above the table: a "‹ Previous n" button, the text "Showing first – last" (the header labels of the first and last visible columns) and a "Next n ›" button. The first column always shows. `start` (`"first"` by default, or `"last"`) is the end the table opens on and the end the pages are counted from, so with `"last"` any short page is the oldest. The table returns to its start page when the list of column keys changes.
+With `maxColumns` set and more than that many columns after the first, DataTable shows `maxColumns` of them at a time, with a row above the table holding a "‹ Previous n" button and a "Next n ›" button. The row is as wide as the table: with `width="fit"` Previous lines up with the table's left edge and Next with its right edge. When the table is wider than its container it scrolls sideways under the row, and the row stays in view at the container's width. The first column always shows. `start` (`"first"` by default, or `"last"`) is the end the table opens on and the end the pages are counted from, so with `"last"` any short page is the oldest. The table returns to its start page when the list of column keys changes.
 
 `groupOf` adds a full-width heading row before the first row and before each row whose group differs from the previous row's. Rows keep the order given, so a group that comes back gets another heading. The headings span the visible columns.
 
-The two pager buttons carry `data-pager-control`. An app that exports the page from the DOM can remove `[data-pager-control]` elements and keep the range text. Test IDs: `<testId>-previous`, `<testId>-next`, `<testId>-range` and `<testId>-group`.
+The two pager buttons carry `data-pager-control`. An app that exports the page from the DOM can remove `[data-pager-control]` elements. Test IDs: `<testId>-previous`, `<testId>-next` and `<testId>-group`.
+
+## Line up the columns of several DataTables
+
+```svelte
+<DataTable
+  columns={incomeColumns}
+  {rows}
+  firstColumnMinWidth="14rem"
+  columnMinWidth="6.5rem"
+/>
+<DataTable
+  columns={balanceColumns}
+  rows={balanceRows}
+  firstColumnMinWidth="14rem"
+  columnMinWidth="6.5rem"
+/>
+```
+
+`firstColumnMinWidth` sets `min-width` on the first column's header and cells (the row labels), and `columnMinWidth` sets it on every other column's. Both take a CSS length. A column is still wider when its content needs it. Two tables given the same two values and the same number of columns are the same width and line up column by column. They work with paging, sorting and both `width` values; group headings are unaffected.
 
 ## Develop
 

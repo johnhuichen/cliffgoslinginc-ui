@@ -19,6 +19,8 @@
     maxColumns = undefined,
     start = "first",
     groupOf = undefined,
+    firstColumnMinWidth = undefined,
+    columnMinWidth = undefined,
     class: extraClass = "",
     testId = "data-table",
   }: {
@@ -41,9 +43,13 @@
     /** When set, a full-width heading row with this text comes before each run of rows whose group
      *  differs from the row before. Rows keep the order the caller gives. */
     groupOf?: (row: T) => string;
-    /** Appended to the scrolling wrapper's classes, for layout such as `mt-4`. */
+    /** Minimum width of the first column (the row labels), a CSS length such as "14rem". */
+    firstColumnMinWidth?: string;
+    /** Minimum width of every other column, a CSS length such as "6.5rem". */
+    columnMinWidth?: string;
+    /** Appended to the outermost wrapper's classes, for layout such as `mt-4`. */
     class?: string;
-    /** The table's test ID and the prefix of its parts': `<testId>-row`, `-header-<key>`, `-cell-<key>`, `-sort-<key>`, `-group`, `-previous`, `-next`, `-range` and `-empty`. */
+    /** The table's test ID and the prefix of its parts': `<testId>-row`, `-header-<key>`, `-cell-<key>`, `-sort-<key>`, `-group`, `-previous`, `-next` and `-empty`. */
     testId?: string;
   } = $props();
 
@@ -111,6 +117,10 @@
     return clsx("data-table-cell", alignClass[col.align ?? "left"], col.class);
   }
 
+  function minWidth(i: number): string | undefined {
+    return i === 0 ? firstColumnMinWidth : columnMinWidth;
+  }
+
   function groupHeading(row: T, i: number): string | undefined {
     if (!groupOf) return undefined;
     const group = groupOf(row);
@@ -133,7 +143,16 @@
   }
 </script>
 
-<div class="overflow-x-auto {extraClass}">
+<!-- Paged: one wrapper holds the controls and the scrolling table, so the controls are as wide as the
+     table (`w-fit max-w-full` for "fit") and stay put while the table scrolls sideways. -->
+<div
+  class={clsx(
+    pages.length > 0
+      ? width === "fit" && "w-fit max-w-full"
+      : "overflow-x-auto",
+    extraClass,
+  )}
+>
   {#if pages.length > 0}
     {@const previous = pageSize(page - 1)}
     {@const next = pageSize(page + 1)}
@@ -148,9 +167,6 @@
       >
         ‹ Previous{previous ? ` ${previous}` : ""}
       </Button>
-      <span class="text-muted" data-testid="{testId}-range">
-        Showing {visibleColumns[1].label} – {visibleColumns.at(-1)?.label}
-      </span>
       <Button
         variant="secondary"
         size="sm"
@@ -163,85 +179,96 @@
       </Button>
     </div>
   {/if}
-  <table
-    class={clsx("text-sm", width === "full" ? "w-full" : "w-auto")}
-    data-testid={testId}
-  >
-    <thead>
-      <tr class="data-table-header">
-        {#each visibleColumns as col (col.key)}
-          {#if col.compare && onSortChange}
-            {@const dir = columnSortDir(col.key)}
-            <th
-              class={cellClass(col)}
-              aria-sort={dir ? ariaSort[dir] : "none"}
-              data-testid="{testId}-header-{col.key}"
-            >
-              {col.label}
-              <IconButton
-                icon={dir === "asc"
-                  ? "fa-sort-up"
-                  : dir === "desc"
-                    ? "fa-sort-down"
-                    : "fa-sort"}
-                iconClass={dir ? "text-primary" : "text-slate-300"}
-                aria-label="Sort by {col.label}"
-                class="ml-1"
-                onclick={() => cycleSort(col.key)}
-                testId="{testId}-sort-{col.key}"
-              />
-            </th>
-          {:else}
-            <th class={cellClass(col)} data-testid="{testId}-header-{col.key}">
-              {col.label}
-            </th>
-          {/if}
-        {/each}
-      </tr>
-    </thead>
-    <tbody>
-      <!-- eslint-disable-next-line svelte/require-each-key -- rows have no key of their own -->
-      {#each rows as row, i}
-        {@const heading = groupHeading(row, i)}
-        {#if heading !== undefined}
-          <tr>
-            <td
-              class="data-table-group data-table-cell"
-              colspan={visibleColumns.length}
-              data-testid="{testId}-group"
-            >
-              {heading}
-            </td>
-          </tr>
-        {/if}
-        <tr
-          class={clsx("data-table-row", rowClass?.(row))}
-          data-testid="{testId}-row"
-        >
-          {#each visibleColumns as col (col.key)}
-            <td class={cellClass(col)} data-testid="{testId}-cell-{col.key}">
-              {@render col.render(row)}
-            </td>
+  <div class={pages.length > 0 ? "overflow-x-auto" : undefined}>
+    <table
+      class={clsx("text-sm", width === "full" ? "w-full" : "w-auto")}
+      data-testid={testId}
+    >
+      <thead>
+        <tr class="data-table-header">
+          {#each visibleColumns as col, i (col.key)}
+            {#if col.compare && onSortChange}
+              {@const dir = columnSortDir(col.key)}
+              <th
+                class={cellClass(col)}
+                aria-sort={dir ? ariaSort[dir] : "none"}
+                style:min-width={minWidth(i)}
+                data-testid="{testId}-header-{col.key}"
+              >
+                {col.label}
+                <IconButton
+                  icon={dir === "asc"
+                    ? "fa-sort-up"
+                    : dir === "desc"
+                      ? "fa-sort-down"
+                      : "fa-sort"}
+                  iconClass={dir ? "text-primary" : "text-slate-300"}
+                  aria-label="Sort by {col.label}"
+                  class="ml-1"
+                  onclick={() => cycleSort(col.key)}
+                  testId="{testId}-sort-{col.key}"
+                />
+              </th>
+            {:else}
+              <th
+                class={cellClass(col)}
+                style:min-width={minWidth(i)}
+                data-testid="{testId}-header-{col.key}"
+              >
+                {col.label}
+              </th>
+            {/if}
           {/each}
         </tr>
-      {:else}
-        {#if emptyMessage}
-          <tr class="data-table-row">
-            <td
-              class="data-table-cell text-muted"
-              colspan={visibleColumns.length}
-              data-testid="{testId}-empty"
-            >
-              {emptyMessage}
-            </td>
+      </thead>
+      <tbody>
+        <!-- eslint-disable-next-line svelte/require-each-key -- rows have no key of their own -->
+        {#each rows as row, i}
+          {@const heading = groupHeading(row, i)}
+          {#if heading !== undefined}
+            <tr>
+              <td
+                class="data-table-group data-table-cell"
+                colspan={visibleColumns.length}
+                data-testid="{testId}-group"
+              >
+                {heading}
+              </td>
+            </tr>
+          {/if}
+          <tr
+            class={clsx("data-table-row", rowClass?.(row))}
+            data-testid="{testId}-row"
+          >
+            {#each visibleColumns as col, i (col.key)}
+              <td
+                class={cellClass(col)}
+                style:min-width={minWidth(i)}
+                data-testid="{testId}-cell-{col.key}"
+              >
+                {@render col.render(row)}
+              </td>
+            {/each}
           </tr>
-        {/if}
-      {/each}
-    </tbody>
-    {#if footer}
-      <tfoot>
-        {@render footer()}
-      </tfoot>
-    {/if}
-  </table>
+        {:else}
+          {#if emptyMessage}
+            <tr class="data-table-row">
+              <td
+                class="data-table-cell text-muted"
+                colspan={visibleColumns.length}
+                data-testid="{testId}-empty"
+              >
+                {emptyMessage}
+              </td>
+            </tr>
+          {/if}
+        {/each}
+      </tbody>
+      {#if footer}
+        <tfoot>
+          {@render footer()}
+        </tfoot>
+      {/if}
+    </table>
+  </div>
 </div>

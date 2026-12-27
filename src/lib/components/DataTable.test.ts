@@ -346,18 +346,56 @@ describe("DataTable — paging", () => {
     expect(label(getByTestId, "data-table-next")).toBe("Next 3 ›");
   });
 
-  it("shows the first and last visible paged column labels in the range", async () => {
-    const { getByTestId } = renderTable({
+  it("has no range text", () => {
+    const { queryByTestId, container } = renderTable({
       columns: makeColumns(8),
       maxColumns: 3,
     });
-    expect(label(getByTestId, "data-table-range")).toBe("Showing L1 – L3");
-    await fireEvent.click(getByTestId("data-table-next"));
-    await fireEvent.click(getByTestId("data-table-next"));
-    expect(label(getByTestId, "data-table-range")).toBe("Showing L7 – L8");
+    expect(queryByTestId("data-table-range")).toBeNull();
+    expect(container.textContent).not.toContain("Showing");
   });
 
-  it("marks both buttons with data-pager-control but not the range", () => {
+  it.each(["fit", "full"])(
+    "puts the controls and the table in one wrapper with width %s",
+    (width) => {
+      const { getByTestId } = renderTable({
+        columns: makeColumns(8),
+        maxColumns: 3,
+        width,
+      });
+      const table = getByTestId("data-table");
+      const wrapper = getByTestId("data-table-previous").closest(
+        "div:has(> div > table)",
+      ) as HTMLElement;
+      expect(wrapper).not.toBeNull();
+      expect(wrapper.contains(getByTestId("data-table-next"))).toBe(true);
+      expect(wrapper.contains(table)).toBe(true);
+      // Only the table scrolls sideways; the controls are outside the scroller.
+      const scroller = table.parentElement as HTMLElement;
+      expect(scroller.classList).toContain("overflow-x-auto");
+      expect(scroller.contains(getByTestId("data-table-previous"))).toBe(false);
+      expect(wrapper.classList).not.toContain("overflow-x-auto");
+      // Fit: the wrapper follows the table's width, capped at the container's.
+      expect(wrapper.classList.contains("w-fit")).toBe(width === "fit");
+      expect(wrapper.classList.contains("max-w-full")).toBe(width === "fit");
+    },
+  );
+
+  it("keeps the single scrolling wrapper for a table without paging", () => {
+    const { getByTestId } = renderTable({
+      columns: makeColumns(2),
+      maxColumns: 3,
+      width: "fit",
+      class: "mt-4",
+    });
+    const wrapper = getByTestId("data-table").closest(
+      ".overflow-x-auto",
+    ) as HTMLElement;
+    expect(wrapper.classList).toContain("mt-4");
+    expect(wrapper.classList).not.toContain("w-fit");
+  });
+
+  it("marks both buttons with data-pager-control", () => {
     const { getByTestId } = renderTable({
       columns: makeColumns(8),
       maxColumns: 3,
@@ -368,9 +406,6 @@ describe("DataTable — paging", () => {
     expect(
       getByTestId("data-table-next").hasAttribute("data-pager-control"),
     ).toBe(true);
-    expect(
-      getByTestId("data-table-range").hasAttribute("data-pager-control"),
-    ).toBe(false);
   });
 
   it("renders cells only for the visible columns", () => {
@@ -397,7 +432,6 @@ describe("DataTable — paging", () => {
       expect(shown(getByTestId)).toHaveLength(count + 1);
       expect(queryByTestId("data-table-previous")).toBeNull();
       expect(queryByTestId("data-table-next")).toBeNull();
-      expect(queryByTestId("data-table-range")).toBeNull();
     },
   );
 
@@ -483,5 +517,115 @@ describe("DataTable — paging", () => {
     );
     await fireEvent.click(getByTestId("data-table-sort-c5"));
     expect(onSortChange).toHaveBeenCalledWith("c5", "desc");
+  });
+});
+
+describe("DataTable — column minimum widths", () => {
+  function makeColumns(count: number): ColumnDef<Row>[] {
+    return [
+      { key: "name", label: "Name", render: nameCell },
+      ...Array.from({ length: count }, (_, i) => ({
+        key: `c${i + 1}`,
+        label: `L${i + 1}`,
+        render: nameCell,
+      })),
+    ];
+  }
+
+  const minWidths = (cells: HTMLElement[]) =>
+    cells.map((cell) => cell.style.minWidth);
+
+  it("sets firstColumnMinWidth on the first column's header and cells only", () => {
+    const { getByTestId, getAllByTestId } = renderTable({
+      columns: makeColumns(2),
+      firstColumnMinWidth: "14rem",
+    });
+    expect(getByTestId("data-table-header-name").style.minWidth).toBe("14rem");
+    expect(minWidths(getAllByTestId("data-table-cell-name"))).toEqual([
+      "14rem",
+      "14rem",
+      "14rem",
+    ]);
+    expect(getByTestId("data-table-header-c1").style.minWidth).toBe("");
+    expect(minWidths(getAllByTestId("data-table-cell-c2"))).toEqual([
+      "",
+      "",
+      "",
+    ]);
+  });
+
+  it("sets columnMinWidth on every column but the first", () => {
+    const { getByTestId, getAllByTestId } = renderTable({
+      columns: makeColumns(2),
+      columnMinWidth: "6.5rem",
+    });
+    expect(getByTestId("data-table-header-name").style.minWidth).toBe("");
+    expect(getByTestId("data-table-header-c1").style.minWidth).toBe("6.5rem");
+    expect(getByTestId("data-table-header-c2").style.minWidth).toBe("6.5rem");
+    expect(minWidths(getAllByTestId("data-table-cell-name"))).toEqual([
+      "",
+      "",
+      "",
+    ]);
+    expect(minWidths(getAllByTestId("data-table-cell-c1"))).toEqual([
+      "6.5rem",
+      "6.5rem",
+      "6.5rem",
+    ]);
+  });
+
+  it.each(["full", "fit"])("applies with width %s", (width) => {
+    const { getByTestId } = renderTable({
+      columns: makeColumns(1),
+      width,
+      firstColumnMinWidth: "10rem",
+      columnMinWidth: "5rem",
+    });
+    expect(getByTestId("data-table-header-name").style.minWidth).toBe("10rem");
+    expect(getByTestId("data-table-header-c1").style.minWidth).toBe("5rem");
+  });
+
+  it("applies to the visible columns when paging", async () => {
+    const { getByTestId, getAllByTestId } = renderTable({
+      columns: makeColumns(5),
+      maxColumns: 2,
+      firstColumnMinWidth: "10rem",
+      columnMinWidth: "5rem",
+    });
+    await fireEvent.click(getByTestId("data-table-next"));
+    expect(getByTestId("data-table-header-name").style.minWidth).toBe("10rem");
+    expect(getByTestId("data-table-header-c3").style.minWidth).toBe("5rem");
+    expect(minWidths(getAllByTestId("data-table-cell-c4"))).toEqual([
+      "5rem",
+      "5rem",
+      "5rem",
+    ]);
+  });
+
+  it("leaves group headings without a min-width", () => {
+    const { getAllByTestId } = renderTable({
+      columns: makeColumns(1),
+      groupOf: () => "G",
+      firstColumnMinWidth: "10rem",
+      columnMinWidth: "5rem",
+    });
+    expect(getAllByTestId("data-table-group")[0].style.minWidth).toBe("");
+  });
+
+  it("keeps the widths on the same columns after sorting", async () => {
+    const { getByTestId, rerender } = renderTable({
+      columns: sortableColumns,
+      firstColumnMinWidth: "10rem",
+      columnMinWidth: "5rem",
+    });
+    await rerender({ sortCol: "score", sortDir: "desc" });
+    expect(getByTestId("data-table-header-name").style.minWidth).toBe("10rem");
+    expect(getByTestId("data-table-header-score").style.minWidth).toBe("5rem");
+  });
+
+  it("sets no min-width without the props", () => {
+    const { getByTestId } = renderTable({ columns: makeColumns(1) });
+    expect(getByTestId("data-table-header-name").style.minWidth).toBe("");
+    expect(getByTestId("data-table-header-c1").style.minWidth).toBe("");
   });
 });
