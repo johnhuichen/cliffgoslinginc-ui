@@ -112,9 +112,9 @@ describe("MultiSeriesChart footnote", () => {
   it("has one line per series with a fit, in series order, with the growth per year", () => {
     const view = renderChart();
     expect(footnoteLines(view)).toEqual([
-      "20.0% per year",
-      "-10.0% per year",
-      "0.0% per year",
+      "Fitted trend: 20.0% per year",
+      "Fitted trend: -10.0% per year",
+      "Fitted trend: 0.0% per year",
     ]);
   });
 
@@ -137,7 +137,10 @@ describe("MultiSeriesChart footnote", () => {
         },
       ],
     });
-    expect(footnoteLines(view)).toEqual(["18.2% per year", "-3.5% per year"]);
+    expect(footnoteLines(view)).toEqual([
+      "Fitted trend: 18.2% per year",
+      "Fitted trend: -3.5% per year",
+    ]);
   });
 
   it("leaves out a series with fewer than 2 points above zero, though it is drawn", () => {
@@ -151,7 +154,10 @@ describe("MultiSeriesChart footnote", () => {
       ],
     };
     const view = renderChart({ series: [reported, flat, normalized] });
-    expect(footnoteLines(view)).toEqual(["20.0% per year", "-10.0% per year"]);
+    expect(footnoteLines(view)).toEqual([
+      "Fitted trend: 20.0% per year",
+      "Fitted trend: -10.0% per year",
+    ]);
     const solid = propsOf<LineProps>(VisLine).filter((p) => !p.lineDashArray);
     expect(solid.map((p) => drawnYs(p))).toContainEqual([-3, 0, 4, undefined]);
   });
@@ -170,6 +176,11 @@ describe("MultiSeriesChart footnote", () => {
     });
     expect(view.queryByTestId("multi-series-chart-footnote")).toBeNull();
     expect(footnoteLines(view)).toEqual([]);
+  });
+
+  it("names the x label's unit in lower case", () => {
+    const view = renderChart({ xLabel: "Fiscal year" });
+    expect(footnoteLines(view)[0]).toBe("Fitted trend: 20.0% per fiscal year");
   });
 
   it("uses the testId for the footnote", () => {
@@ -237,8 +248,8 @@ describe("MultiSeriesChart lines", () => {
     ]);
   });
 
-  it("starts the palette over after six series", () => {
-    const many = Array.from({ length: 7 }, (_, i) => ({
+  it("starts the palette over after five series", () => {
+    const many = Array.from({ length: 6 }, (_, i) => ({
       name: `S${i}`,
       points: [
         { x: 2020, y: 1 + i },
@@ -253,7 +264,6 @@ describe("MultiSeriesChart lines", () => {
       "var(--color-chart-3)",
       "var(--color-chart-4)",
       "var(--color-chart-5)",
-      "var(--color-chart-6)",
       "var(--color-chart-1)",
     ]);
   });

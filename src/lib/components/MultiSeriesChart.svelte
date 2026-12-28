@@ -10,7 +10,7 @@
   import { theilSenExponentialFit } from "../theilSen";
   import type { ChartSeries } from "./MultiSeriesChart.types";
 
-  const PALETTE_SIZE = 6;
+  const PALETTE_SIZE = 5;
   const FIT_DASH = [5, 4];
 
   type Drawn = { x: number; y: number };
@@ -186,7 +186,7 @@
               class="inline-block h-0 w-6 border-t-2 border-dashed"
               style:border-color={entry.color}
             ></span>
-            {entry.text} per year
+            Fitted trend: {entry.text} per {xLabel.toLowerCase()}
           </span>
         {/each}
       </div>

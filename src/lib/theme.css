@@ -15,21 +15,20 @@
   --color-muted: var(--color-slate-500);
 }
 
-/* MultiSeriesChart's series colours, in series order, and the lighter colour of each series' fitted line. `static` keeps them in the output even
-   though no utility class names them. */
+/* MultiSeriesChart's colours, in series order: each series' data colour and the colour of its
+   fitted line, a different hue so the two read as separate lines. `static` keeps them in the
+   output even though no utility class names them. */
 @theme default static {
-  --color-chart-1: #3b82f6;
-  --color-chart-2: #ef4444;
-  --color-chart-3: #10b981;
-  --color-chart-4: #f59e0b;
-  --color-chart-5: #8b5cf6;
-  --color-chart-6: #ec4899;
-  --color-fit-1: #60a5fa;
-  --color-fit-2: #f87171;
-  --color-fit-3: #34d399;
-  --color-fit-4: #fbbf24;
-  --color-fit-5: #a78bfa;
-  --color-fit-6: #f472b6;
+  --color-chart-1: #2563eb;
+  --color-chart-2: #059669;
+  --color-chart-3: #7c3aed;
+  --color-chart-4: #0891b2;
+  --color-chart-5: #475569;
+  --color-fit-1: #f87171;
+  --color-fit-2: #fbbf24;
+  --color-fit-3: #f472b6;
+  --color-fit-4: #fb923c;
+  --color-fit-5: #a3e635;
 }
 
 /* DataTable's parts. */
