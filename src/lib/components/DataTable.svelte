@@ -191,7 +191,7 @@
         onclick={() => (chosen = { keys: columnKeys, page: page - 1 })}
         testId="{testId}-previous"
       >
-        ‹ Previous{previous ? ` ${previous}` : ""}
+        ‹ Previous
       </Button>
       <Button
         variant="secondary"
@@ -201,7 +201,7 @@
         onclick={() => (chosen = { keys: columnKeys, page: page + 1 })}
         testId="{testId}-next"
       >
-        Next{next ? ` ${next}` : ""} ›
+        Next ›
       </Button>
     </div>
   {/if}
