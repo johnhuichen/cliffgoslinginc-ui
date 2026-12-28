@@ -16,6 +16,7 @@
     emptyMessage = undefined,
     footer = undefined,
     rowClass = undefined,
+    fixedColumns = 1,
     numColumns = undefined,
     start = "first",
     groupOf = undefined,
@@ -35,9 +36,12 @@
     footer?: Snippet;
     /** Extra classes for a row's `<tr>`, such as a highlight across the whole row. */
     rowClass?: (row: T) => string | undefined;
-    /** Always show exactly this many columns after the first. With more, page through them in
+    /** How many leading columns are always shown and never paged; default 1. Paging, blank
+     *  padding and the page ranges count only the columns after them. */
+    fixedColumns?: number;
+    /** Always show exactly this many columns after the fixed ones. With more, page through them in
      *  windows of this many, with Previous / Next controls above the table; with fewer, add blank
-     *  columns on the right. The first column is always shown. */
+     *  columns on the right. The fixed columns are always shown. */
     numColumns?: number;
     /** Which end of the columns a paged table opens on, and which end its pages are counted from. */
     start?: "first" | "last";
@@ -46,7 +50,8 @@
     groupOf?: (row: T) => string;
     /** Minimum width of the first column (the row labels), a CSS length such as "14rem". */
     firstColumnMinWidth?: string;
-    /** Minimum width of every other column, a CSS length such as "6.5rem". */
+    /** Minimum width of every paged column (those after the `fixedColumns`), a CSS length such as
+     *  "6.5rem". The other fixed columns take their width from their `class`. */
     columnMinWidth?: string;
     /** Appended to the outermost wrapper's classes, for layout such as `mt-4`. */
     class?: string;
@@ -65,7 +70,8 @@
     desc: "descending",
   } as const;
 
-  const pagedColumns = $derived(columns.slice(1));
+  const fixedCount = $derived(Math.max(0, fixedColumns));
+  const pagedColumns = $derived(columns.slice(fixedCount));
 
   /** `[from, to)` ranges into `pagedColumns`, in column order. Every page is a full window of
    *  `numColumns`: counted from the `start` end in steps of `numColumns`, the page at the far end is
@@ -107,7 +113,7 @@
     ),
   );
 
-  /** Blank columns that pad a table with fewer than `numColumns` columns after the first. */
+  /** Blank columns that pad a table with fewer than `numColumns` columns after the fixed ones. */
   const blankColumns = $derived(
     numColumns && pagedColumns.length < numColumns
       ? Array.from(
@@ -124,7 +130,10 @@
   const visibleColumns = $derived(
     pages.length === 0
       ? [...columns, ...blankColumns]
-      : [columns[0], ...pagedColumns.slice(...pages[page])],
+      : [
+          ...columns.slice(0, fixedCount),
+          ...pagedColumns.slice(...pages[page]),
+        ],
   );
 
   /** How many columns page `i` brings into view that the current page doesn't show. */
@@ -142,7 +151,8 @@
   }
 
   function minWidth(i: number): string | undefined {
-    return i === 0 ? firstColumnMinWidth : columnMinWidth;
+    if (i === 0) return firstColumnMinWidth;
+    return i >= fixedCount ? columnMinWidth : undefined;
   }
 
   function groupHeading(row: T, i: number): string | undefined {
