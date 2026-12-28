@@ -14,7 +14,12 @@
   const FIT_DASH = [5, 4];
 
   type Drawn = { x: number; y: number };
-  type Row = { x: number; values: (number | null)[] };
+  /** One entry per x, shared by every line: the container hands its one data array to each. */
+  type Row = {
+    x: number;
+    values: (number | null)[];
+    fitted: (number | null)[];
+  };
 
   let {
     series,
@@ -77,6 +82,9 @@
         values: lines.map(
           (line) => line.drawn.find((p) => p.x === x)?.y ?? null,
         ),
+        fitted: lines.map(
+          (line) => line.fitted.find((p) => p.x === x)?.y ?? null,
+        ),
       })),
   );
 
@@ -126,17 +134,15 @@
     <VisXYContainer data={rows} {height} {yDomain}>
       {#each lines as line, index (index)}
         <VisLine
-          data={line.drawn}
-          x={(p: Drawn) => p.x}
-          y={(p: Drawn) => p.y}
+          x={(row: Row) => row.x}
+          y={(row: Row) => row.values[index] ?? undefined}
           color={line.color}
           curveType="linear"
         />
         {#if line.fit}
           <VisLine
-            data={line.fitted}
-            x={(p: Drawn) => p.x}
-            y={(p: Drawn) => p.y}
+            x={(row: Row) => row.x}
+            y={(row: Row) => row.fitted[index] ?? undefined}
             color={line.color}
             lineDashArray={FIT_DASH}
             curveType="linear"
