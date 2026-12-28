@@ -273,9 +273,6 @@ describe("DataTable — paging", () => {
       th.getAttribute("data-testid")!.replace("data-table-header-", ""),
     );
 
-  const label = (getByTestId: (id: string) => HTMLElement, id: string) =>
-    getByTestId(id).textContent?.replace(/\s+/g, " ").trim();
-
   it("with start first, counts full windows from the first column and overlaps on the far page", async () => {
     const { getByTestId } = renderTable({
       columns: makeColumns(21),
@@ -677,5 +674,167 @@ describe("DataTable — column minimum widths", () => {
     const { getByTestId } = renderTable({ columns: makeColumns(1) });
     expect(getByTestId("data-table-header-name").style.minWidth).toBe("");
     expect(getByTestId("data-table-header-c1").style.minWidth).toBe("");
+  });
+});
+
+describe("DataTable — fixedColumns", () => {
+  const cell = createRawSnippet<[Row]>(() => ({
+    render: () => `<span>x</span>`,
+  }));
+
+  /** `name` and `op` (a narrow operator column), then `count` paged columns c1..c<count>. */
+  function makeColumns(count: number): ColumnDef<Row>[] {
+    return [
+      { key: "name", label: "Name", render: nameCell },
+      { key: "op", label: "", class: "w-6", render: cell },
+      ...Array.from({ length: count }, (_, i) => ({
+        key: `c${i + 1}`,
+        label: `L${i + 1}`,
+        render: cell,
+      })),
+    ];
+  }
+
+  const shown = (getByTestId: (id: string) => HTMLElement) =>
+    Array.from(
+      getByTestId("data-table").querySelectorAll("thead [data-testid]"),
+    ).map((th) =>
+      th.getAttribute("data-testid")!.replace("data-table-header-", ""),
+    );
+
+  it("shows both fixed columns on every page and pages only the columns after them", async () => {
+    const { getByTestId } = renderTable({
+      columns: makeColumns(7),
+      fixedColumns: 2,
+      numColumns: 3,
+    });
+    expect(shown(getByTestId)).toEqual(["name", "op", "c1", "c2", "c3"]);
+    await fireEvent.click(getByTestId("data-table-next"));
+    expect(shown(getByTestId)).toEqual(["name", "op", "c4", "c5", "c6"]);
+    await fireEvent.click(getByTestId("data-table-next"));
+    // The far page is a full window that overlaps its neighbour.
+    expect(shown(getByTestId)).toEqual(["name", "op", "c5", "c6", "c7"]);
+    expect((getByTestId("data-table-next") as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
+
+  it("counts pages from the columns after the fixed ones, from the last end", async () => {
+    const { getByTestId } = renderTable({
+      columns: makeColumns(7),
+      fixedColumns: 2,
+      numColumns: 3,
+      start: "last",
+    });
+    expect(shown(getByTestId)).toEqual(["name", "op", "c5", "c6", "c7"]);
+    await fireEvent.click(getByTestId("data-table-previous"));
+    expect(shown(getByTestId)).toEqual(["name", "op", "c2", "c3", "c4"]);
+    await fireEvent.click(getByTestId("data-table-previous"));
+    expect(shown(getByTestId)).toEqual(["name", "op", "c1", "c2", "c3"]);
+    expect(
+      (getByTestId("data-table-previous") as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
+  it("does not page when the columns after the fixed ones fit numColumns", () => {
+    const { getByTestId, queryByTestId } = renderTable({
+      columns: makeColumns(3),
+      fixedColumns: 2,
+      numColumns: 3,
+    });
+    expect(shown(getByTestId)).toEqual(["name", "op", "c1", "c2", "c3"]);
+    expect(queryByTestId("data-table-previous")).toBeNull();
+    expect(queryByTestId("data-table-next")).toBeNull();
+  });
+
+  it("pads with blank columns up to numColumns after the fixed ones", () => {
+    const { getByTestId } = renderTable({
+      columns: makeColumns(2),
+      fixedColumns: 2,
+      numColumns: 4,
+    });
+    expect(shown(getByTestId)).toEqual([
+      "name",
+      "op",
+      "c1",
+      "c2",
+      "__blank-0",
+      "__blank-1",
+    ]);
+  });
+
+  it("applies firstColumnMinWidth to the first column and columnMinWidth to the paged columns only", async () => {
+    const { getByTestId } = renderTable({
+      columns: makeColumns(4),
+      fixedColumns: 2,
+      numColumns: 2,
+      firstColumnMinWidth: "10rem",
+      columnMinWidth: "5rem",
+    });
+    const widths = () =>
+      shown(getByTestId).map(
+        (key) => getByTestId(`data-table-header-${key}`).style.minWidth,
+      );
+    expect(widths()).toEqual(["10rem", "", "5rem", "5rem"]);
+    await fireEvent.click(getByTestId("data-table-next"));
+    expect(widths()).toEqual(["10rem", "", "5rem", "5rem"]);
+  });
+
+  it("gives blank padding columns columnMinWidth and the other fixed column none", () => {
+    const { getByTestId } = renderTable({
+      columns: makeColumns(1),
+      fixedColumns: 2,
+      numColumns: 2,
+      columnMinWidth: "5rem",
+    });
+    expect(getByTestId("data-table-header-op").style.minWidth).toBe("");
+    expect(getByTestId("data-table-header-__blank-0").style.minWidth).toBe(
+      "5rem",
+    );
+  });
+
+  it("makes group headings span every shown column", async () => {
+    const { getByTestId, getAllByTestId } = renderTable({
+      columns: makeColumns(7),
+      fixedColumns: 2,
+      numColumns: 3,
+      groupOf: () => "G",
+    });
+    expect(getAllByTestId("data-table-group")[0].getAttribute("colspan")).toBe(
+      "5",
+    );
+    await fireEvent.click(getByTestId("data-table-next"));
+    expect(getAllByTestId("data-table-group")[0].getAttribute("colspan")).toBe(
+      "5",
+    );
+  });
+
+  it("with fixedColumns 3, keeps three columns and pages the rest", async () => {
+    const columns = [
+      ...makeColumns(5).slice(0, 2),
+      { key: "extra", label: "E", render: cell },
+      ...makeColumns(5).slice(2),
+    ];
+    const { getByTestId } = renderTable({
+      columns,
+      fixedColumns: 3,
+      numColumns: 2,
+    });
+    await fireEvent.click(getByTestId("data-table-next"));
+    expect(shown(getByTestId)).toEqual(["name", "op", "extra", "c3", "c4"]);
+  });
+
+  it("matches fixedColumns 1 when the prop is left out", () => {
+    const withDefault = renderTable({ columns: makeColumns(5), numColumns: 3 });
+    const before = shown(withDefault.getByTestId);
+    withDefault.unmount();
+    const explicit = renderTable({
+      columns: makeColumns(5),
+      numColumns: 3,
+      fixedColumns: 1,
+    });
+    expect(shown(explicit.getByTestId)).toEqual(before);
+    // `op` is an ordinary paged column here, so it takes a place in the window.
+    expect(before).toEqual(["name", "op", "c1", "c2"]);
   });
 });
