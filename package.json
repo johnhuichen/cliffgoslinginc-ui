@@ -43,6 +43,8 @@
     "tailwindcss": "^4.0.0"
   },
   "dependencies": {
+    "@unovis/svelte": "^1.6.2",
+    "@unovis/ts": "^1.6.2",
     "clsx": "^2.1.1"
   },
   "devDependencies": {
