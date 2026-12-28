@@ -1,6 +1,6 @@
 {
   "name": "@cliffgoslinginc/ui",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Svelte components shared by Cliff Gosling Inc.'s apps",
   "license": "MIT",
   "repository": {

@@ -273,9 +273,6 @@ describe("DataTable — paging", () => {
       th.getAttribute("data-testid")!.replace("data-table-header-", ""),
     );
 
-  const label = (getByTestId: (id: string) => HTMLElement, id: string) =>
-    getByTestId(id).textContent?.replace(/\s+/g, " ").trim();
-
   it("with start first, counts full windows from the first column and overlaps on the far page", async () => {
     const { getByTestId } = renderTable({
       columns: makeColumns(21),
