@@ -112,9 +112,9 @@ describe("MultiSeriesChart footnote", () => {
   it("has one line per series with a fit, in series order, with the growth per year", () => {
     const view = renderChart();
     expect(footnoteLines(view)).toEqual([
-      "Reported net income: 20.0% per year",
-      "Normalized net income: -10.0% per year",
-      "Mid-cycle net income: 0.0% per year",
+      "Reported net income, fitted trend: 20.0% per year",
+      "Normalized net income, fitted trend: -10.0% per year",
+      "Mid-cycle net income, fitted trend: 0.0% per year",
     ]);
   });
 
@@ -138,8 +138,8 @@ describe("MultiSeriesChart footnote", () => {
       ],
     });
     expect(footnoteLines(view)).toEqual([
-      "Up: 18.2% per year",
-      "Down: -3.5% per year",
+      "Up, fitted trend: 18.2% per year",
+      "Down, fitted trend: -3.5% per year",
     ]);
   });
 
@@ -155,8 +155,8 @@ describe("MultiSeriesChart footnote", () => {
     };
     const view = renderChart({ series: [reported, flat, normalized] });
     expect(footnoteLines(view)).toEqual([
-      "Reported net income: 20.0% per year",
-      "Normalized net income: -10.0% per year",
+      "Reported net income, fitted trend: 20.0% per year",
+      "Normalized net income, fitted trend: -10.0% per year",
     ]);
     const solid = propsOf<LineProps>(VisLine).filter((p) => !p.lineDashArray);
     expect(solid.map((p) => drawnYs(p))).toContainEqual([-3, 0, 4, undefined]);
@@ -198,7 +198,7 @@ describe("MultiSeriesChart footnote", () => {
 });
 
 describe("MultiSeriesChart lines", () => {
-  it("draws each series solid and its fit dashed [5, 4], in the series' colour", () => {
+  it("draws each series solid and its fit dashed [5, 4], in the series' colour at 80% opacity", () => {
     renderChart({ series: [reported, normalized] });
     const lines = propsOf<LineProps>(VisLine);
     expect(
@@ -209,9 +209,9 @@ describe("MultiSeriesChart lines", () => {
       ]),
     ).toEqual([
       ["var(--color-chart-1)", undefined, 4],
-      ["var(--color-chart-1)", [5, 4], 4],
+      ["color-mix(in srgb, var(--color-chart-1) 80%, transparent)", [5, 4], 4],
       ["var(--color-chart-2)", undefined, 4],
-      ["var(--color-chart-2)", [5, 4], 4],
+      ["color-mix(in srgb, var(--color-chart-2) 80%, transparent)", [5, 4], 4],
     ]);
   });
 

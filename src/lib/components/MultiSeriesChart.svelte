@@ -12,6 +12,7 @@
 
   const PALETTE_SIZE = 6;
   const FIT_DASH = [5, 4];
+  const FIT_OPACITY_PERCENT = 80;
 
   type Drawn = { x: number; y: number };
   /** One entry per x, shared by every line: the container hands its one data array to each. */
@@ -46,6 +47,9 @@
 
   const colorOf = (index: number) =>
     `var(--color-chart-${(index % PALETTE_SIZE) + 1})`;
+
+  const fitColorOf = (color: string) =>
+    `color-mix(in srgb, ${color} ${FIT_OPACITY_PERCENT}%, transparent)`;
 
   const escapeHtml = (text: string) =>
     text
@@ -143,7 +147,7 @@
           <VisLine
             x={(row: Row) => row.x}
             y={(row: Row) => row.fitted[index] ?? undefined}
-            color={line.color}
+            color={fitColorOf(line.color)}
             lineDashArray={FIT_DASH}
             curveType="linear"
           />
@@ -177,8 +181,9 @@
             <span
               class="inline-block h-0 w-6 border-t-2 border-dashed"
               style:border-color={entry.color}
+              style:opacity={FIT_OPACITY_PERCENT / 100}
             ></span>
-            {entry.name}: {entry.text} per year
+            {entry.name}, fitted trend: {entry.text} per year
           </span>
         {/each}
       </div>
