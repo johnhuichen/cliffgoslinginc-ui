@@ -11,11 +11,12 @@ vi.mock("@unovis/svelte", async (importOriginal) => {
     ...original,
     VisLine: spy(original.VisLine),
     VisAxis: spy(original.VisAxis),
+    VisXYContainer: spy(original.VisXYContainer),
     VisCrosshair: vi.fn(),
   };
 });
 
-import { VisAxis, VisCrosshair, VisLine } from "@unovis/svelte";
+import { VisAxis, VisCrosshair, VisLine, VisXYContainer } from "@unovis/svelte";
 
 import MultiSeriesChart from "./MultiSeriesChart.svelte";
 import type { ChartSeries } from "./MultiSeriesChart.types";
@@ -52,12 +53,23 @@ const midCycle: ChartSeries = {
   ],
 };
 
-type Row = { x: number; values: (number | null)[] };
+type Row = { x: number; values: (number | null)[]; fitted: (number | null)[] };
 type LineProps = {
-  data: { x: number; y: number }[];
+  data?: unknown;
+  x: (row: Row) => number;
+  y: (row: Row) => number | undefined;
   color: string;
   lineDashArray?: number[];
 };
+
+// The container's one data array, which unovis hands to every line.
+const containerRows = () =>
+  propsOf<{ data: Row[] }>(VisXYContainer).at(-1)!.data;
+
+// What a line draws: its y at each of the container's rows, with undefined where it has a gap.
+const drawnBy = (line: LineProps) =>
+  containerRows().map((row) => [line.x(row), line.y(row)]);
+const drawnYs = (line: LineProps) => containerRows().map((row) => line.y(row));
 
 // Svelte 5 calls a component as (anchor, props).
 function propsOf<T>(component: unknown): T[] {
@@ -91,6 +103,7 @@ function tooltipText(props: Record<string, unknown>, row: Row): string {
 
 beforeEach(() => {
   vi.mocked(VisLine).mockClear();
+  vi.mocked(VisXYContainer).mockClear();
   vi.mocked(VisAxis).mockClear();
   vi.mocked(VisCrosshair).mockClear();
 });
@@ -146,7 +159,7 @@ describe("MultiSeriesChart footnote", () => {
       "Normalized net income: -10.0% per year",
     ]);
     const solid = propsOf<LineProps>(VisLine).filter((p) => !p.lineDashArray);
-    expect(solid.map((p) => p.data.map((d) => d.y))).toContainEqual([-3, 0, 4]);
+    expect(solid.map((p) => drawnYs(p))).toContainEqual([-3, 0, 4, undefined]);
   });
 
   it("is absent when no series has a fit", () => {
@@ -188,20 +201,24 @@ describe("MultiSeriesChart lines", () => {
   it("draws each series solid and its fit dashed [5, 4], in the series' colour", () => {
     renderChart({ series: [reported, normalized] });
     const lines = propsOf<LineProps>(VisLine);
-    expect(lines.map((l) => [l.color, l.lineDashArray, l.data.length])).toEqual(
-      [
-        ["var(--color-chart-1)", undefined, 4],
-        ["var(--color-chart-1)", [5, 4], 4],
-        ["var(--color-chart-2)", undefined, 4],
-        ["var(--color-chart-2)", [5, 4], 4],
-      ],
-    );
+    expect(
+      lines.map((l) => [
+        l.color,
+        l.lineDashArray,
+        drawnYs(l).filter((y) => y !== undefined).length,
+      ]),
+    ).toEqual([
+      ["var(--color-chart-1)", undefined, 4],
+      ["var(--color-chart-1)", [5, 4], 4],
+      ["var(--color-chart-2)", undefined, 4],
+      ["var(--color-chart-2)", [5, 4], 4],
+    ]);
   });
 
   it("draws the fit through the series' growth", () => {
     renderChart({ series: [reported] });
     const fit = propsOf<LineProps>(VisLine).find((l) => l.lineDashArray)!;
-    expect(fit.data.map((d) => d.y)).toEqual(
+    expect(drawnYs(fit)).toEqual(
       [10, 12, 14.4, 17.28].map((y) => expect.closeTo(y, 6)),
     );
   });
@@ -220,9 +237,9 @@ describe("MultiSeriesChart lines", () => {
       ],
     });
     const solid = propsOf<LineProps>(VisLine).find((l) => !l.lineDashArray)!;
-    expect(solid.data).toEqual([
-      { x: 2020, y: 1 },
-      { x: 2022, y: 3 },
+    expect(drawnBy(solid)).toEqual([
+      [2020, 1],
+      [2022, 3],
     ]);
   });
 
@@ -244,6 +261,77 @@ describe("MultiSeriesChart lines", () => {
       "var(--color-chart-5)",
       "var(--color-chart-6)",
       "var(--color-chart-1)",
+    ]);
+  });
+});
+
+describe("MultiSeriesChart data", () => {
+  // B has no value in 2020 and A has none in 2022.
+  const a: ChartSeries = {
+    name: "A",
+    points: [
+      { x: 2021, y: 1 },
+      { x: 2020, y: 2 },
+      { x: 2022, y: null },
+    ],
+  };
+  const b: ChartSeries = {
+    name: "B",
+    points: [
+      { x: 2021, y: 10 },
+      { x: 2022, y: 20 },
+      { x: 2023, y: 40 },
+    ],
+  };
+
+  it("gives the container one row per x of any series, in order, with each series' value and fit", () => {
+    renderChart({ series: [a, b] });
+    const rows = containerRows();
+    expect(rows.map((r) => r.x)).toEqual([2020, 2021, 2022, 2023]);
+    expect(rows.map((r) => r.values)).toEqual([
+      [2, null],
+      [1, 10],
+      [null, 20],
+      [null, 40],
+    ]);
+    // The fit is defined only at the x of the series' own drawn points.
+    expect(rows.map((r) => r.fitted.map((f) => f !== null))).toEqual([
+      [true, false],
+      [true, true],
+      [false, true],
+      [false, true],
+    ]);
+    expect(rows[1].fitted[1]).toBeCloseTo(10, 6);
+    expect(rows[3].fitted[1]).toBeCloseTo(40, 6);
+  });
+
+  it("gives no line a data prop of its own, so each reads the container's rows", () => {
+    renderChart({ series: [a, b] });
+    const lines = propsOf<LineProps>(VisLine);
+    expect(lines).toHaveLength(4);
+    for (const line of lines) expect(line.data).toBeUndefined();
+  });
+
+  it("makes series i's line return its value per row, undefined at a gap, and its fit return the fitted value", () => {
+    renderChart({ series: [a, b] });
+    const [aLine, aFit, bLine, bFit] = propsOf<LineProps>(VisLine);
+    expect(drawnYs(aLine)).toEqual([2, 1, undefined, undefined]);
+    expect(drawnYs(bLine)).toEqual([undefined, 10, 20, 40]);
+    expect(drawnYs(aFit).map((y) => y !== undefined)).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+    expect(drawnYs(bFit).map((y) => y !== undefined)).toEqual([
+      false,
+      true,
+      true,
+      true,
+    ]);
+    expect(drawnYs(bFit)[1]).toBeCloseTo(10, 6);
+    expect(containerRows().map((row) => aLine.x(row))).toEqual([
+      2020, 2021, 2022, 2023,
     ]);
   });
 });
@@ -275,7 +363,7 @@ describe("MultiSeriesChart axes", () => {
 });
 
 describe("MultiSeriesChart tooltip", () => {
-  const row: Row = { x: 2021, values: [12, 18, 5] };
+  const row: Row = { x: 2021, values: [12, 18, 5], fitted: [] };
 
   it("shows the year and each series' value", () => {
     const text = tooltipText({}, row);
@@ -291,7 +379,10 @@ describe("MultiSeriesChart tooltip", () => {
   });
 
   it("leaves out a series with no value that year", () => {
-    const text = tooltipText({}, { x: 2021, values: [12, null, 5] });
+    const text = tooltipText(
+      {},
+      { x: 2021, values: [12, null, 5], fitted: [] },
+    );
     expect(text).not.toContain("Normalized net income");
   });
 
@@ -315,7 +406,7 @@ describe("MultiSeriesChart tooltip", () => {
           },
         ],
       },
-      { x: 2021, values: [2] },
+      { x: 2021, values: [2], fitted: [] },
     );
     expect(text).toContain("<b>Bold</b>");
   });
