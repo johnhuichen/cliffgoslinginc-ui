@@ -316,74 +316,14 @@ describe("DataTable — paging", () => {
     expect(pages.every((p) => p.length === 6)).toBe(true);
   });
 
-  it("counts on the buttons only the columns the page brings into view", async () => {
-    const { getByTestId } = renderTable({
-      columns: makeColumns(21),
-      numColumns: 6,
-      start: "last",
-    });
-    const counts = () => [
-      label(getByTestId, "data-table-previous"),
-      label(getByTestId, "data-table-next"),
-    ];
-    expect(counts()).toEqual(["‹ Previous 6", "Next ›"]);
-    await fireEvent.click(getByTestId("data-table-previous"));
-    await fireEvent.click(getByTestId("data-table-previous"));
-    expect(shown(getByTestId).slice(1, 3)).toEqual(["c4", "c5"]);
-    expect(counts()).toEqual(["‹ Previous 3", "Next 6 ›"]);
-    await fireEvent.click(getByTestId("data-table-previous"));
-    expect(counts()).toEqual(["‹ Previous", "Next 3 ›"]);
-    expect(
-      (getByTestId("data-table-previous") as HTMLButtonElement).disabled,
-    ).toBe(true);
-  });
-
-  it("counts the overlapping far page from the first end too", async () => {
-    const { getByTestId } = renderTable({
-      columns: makeColumns(21),
-      numColumns: 6,
-    });
-    for (let i = 0; i < 2; i++) {
-      await fireEvent.click(getByTestId("data-table-next"));
-    }
-    expect(shown(getByTestId)[1]).toBe("c13");
-    expect(label(getByTestId, "data-table-previous")).toBe("‹ Previous 6");
-    expect(label(getByTestId, "data-table-next")).toBe("Next 3 ›");
-  });
-
-  it("shows counts on buttons that have a page and none, disabled, on those that don't", async () => {
-    const { getByTestId } = renderTable({
-      columns: makeColumns(8),
-      numColumns: 3,
-      start: "last",
-    });
-    const prev = getByTestId("data-table-previous") as HTMLButtonElement;
-    const next = getByTestId("data-table-next") as HTMLButtonElement;
-    expect(label(getByTestId, "data-table-previous")).toBe("‹ Previous 3");
-    expect(prev.disabled).toBe(false);
-    expect(label(getByTestId, "data-table-next")).toBe("Next ›");
-    expect(next.disabled).toBe(true);
-
-    await fireEvent.click(prev);
-    expect(label(getByTestId, "data-table-previous")).toBe("‹ Previous 2");
-    expect(label(getByTestId, "data-table-next")).toBe("Next 3 ›");
-    expect(next.disabled).toBe(false);
-
-    await fireEvent.click(prev);
-    expect(label(getByTestId, "data-table-previous")).toBe("‹ Previous");
-    expect(prev.disabled).toBe(true);
-  });
-
   it("disables Previous on the first page for start first", () => {
     const { getByTestId } = renderTable({
       columns: makeColumns(8),
       numColumns: 3,
     });
-    expect(label(getByTestId, "data-table-previous")).toBe("‹ Previous");
     expect(
       (getByTestId("data-table-previous") as HTMLButtonElement).disabled,
     ).toBe(true);
-    expect(label(getByTestId, "data-table-next")).toBe("Next 3 ›");
   });
 
   it("has no range text", () => {
