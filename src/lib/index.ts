@@ -26,6 +26,7 @@ export { default as Popover } from "./components/Popover.svelte";
 export { default as RadioGroup } from "./components/RadioGroup.svelte";
 export { default as Select } from "./components/Select.svelte";
 export type { SelectOption } from "./components/Select.types";
+export { default as Slider } from "./components/Slider.svelte";
 export { default as Spinner } from "./components/Spinner.svelte";
 export { default as Switch } from "./components/Switch.svelte";
 export { default as Tabs } from "./components/Tabs.svelte";
