@@ -112,9 +112,9 @@ describe("MultiSeriesChart footnote", () => {
   it("has one line per series with a fit, in series order, with the growth per year", () => {
     const view = renderChart();
     expect(footnoteLines(view)).toEqual([
-      "Reported net income, fitted trend: 20.0% per year",
-      "Normalized net income, fitted trend: -10.0% per year",
-      "Mid-cycle net income, fitted trend: 0.0% per year",
+      "20.0% per year",
+      "-10.0% per year",
+      "0.0% per year",
     ]);
   });
 
@@ -137,10 +137,7 @@ describe("MultiSeriesChart footnote", () => {
         },
       ],
     });
-    expect(footnoteLines(view)).toEqual([
-      "Up, fitted trend: 18.2% per year",
-      "Down, fitted trend: -3.5% per year",
-    ]);
+    expect(footnoteLines(view)).toEqual(["18.2% per year", "-3.5% per year"]);
   });
 
   it("leaves out a series with fewer than 2 points above zero, though it is drawn", () => {
@@ -154,10 +151,7 @@ describe("MultiSeriesChart footnote", () => {
       ],
     };
     const view = renderChart({ series: [reported, flat, normalized] });
-    expect(footnoteLines(view)).toEqual([
-      "Reported net income, fitted trend: 20.0% per year",
-      "Normalized net income, fitted trend: -10.0% per year",
-    ]);
+    expect(footnoteLines(view)).toEqual(["20.0% per year", "-10.0% per year"]);
     const solid = propsOf<LineProps>(VisLine).filter((p) => !p.lineDashArray);
     expect(solid.map((p) => drawnYs(p))).toContainEqual([-3, 0, 4, undefined]);
   });
@@ -190,15 +184,15 @@ describe("MultiSeriesChart footnote", () => {
       .getAllByTestId("multi-series-chart-footnote-line")
       .map((line) => (line.firstElementChild as HTMLElement).style.borderColor);
     expect(colours).toEqual([
-      "var(--color-chart-1)",
-      "var(--color-chart-2)",
-      "var(--color-chart-3)",
+      "var(--color-fit-1)",
+      "var(--color-fit-2)",
+      "var(--color-fit-3)",
     ]);
   });
 });
 
 describe("MultiSeriesChart lines", () => {
-  it("draws each series solid and its fit dashed [5, 4], in the series' colour at 80% opacity", () => {
+  it("draws each series solid and its fit dashed [5, 4], in the series' colour lighter fit colour", () => {
     renderChart({ series: [reported, normalized] });
     const lines = propsOf<LineProps>(VisLine);
     expect(
@@ -209,9 +203,9 @@ describe("MultiSeriesChart lines", () => {
       ]),
     ).toEqual([
       ["var(--color-chart-1)", undefined, 4],
-      ["color-mix(in srgb, var(--color-chart-1) 80%, transparent)", [5, 4], 4],
+      ["var(--color-fit-1)", [5, 4], 4],
       ["var(--color-chart-2)", undefined, 4],
-      ["color-mix(in srgb, var(--color-chart-2) 80%, transparent)", [5, 4], 4],
+      ["var(--color-fit-2)", [5, 4], 4],
     ]);
   });
 
