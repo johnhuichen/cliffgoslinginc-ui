@@ -71,7 +71,7 @@ describe("Popover", () => {
     await fireEvent.click(view.getByTestId("toggle"));
     const style = (content() as HTMLElement).style;
     expect(style.left).toBe("125px");
-    expect(style.top).toBe("210px");
+    expect(style.top).toBe("200px");
     expect(style.right).toBe("");
   });
 
@@ -89,9 +89,9 @@ describe("Popover", () => {
     const triggerWrapper = view.getByTestId("popover-trigger");
     mockRect(triggerWrapper, 100, 200);
     await fireEvent.click(view.getByTestId("toggle"));
-    mockRect(triggerWrapper, 100, 400);
+    mockRect(triggerWrapper, 100, 300);
     await fireEvent.scroll(document.body);
-    expect((content() as HTMLElement).style.top).toBe("410px");
+    expect((content() as HTMLElement).style.top).toBe("300px");
   });
 
   it("follows the trigger on resize", async () => {
@@ -99,9 +99,9 @@ describe("Popover", () => {
     const triggerWrapper = view.getByTestId("popover-trigger");
     mockRect(triggerWrapper, 100, 200);
     await fireEvent.click(view.getByTestId("toggle"));
-    mockRect(triggerWrapper, 100, 300);
+    mockRect(triggerWrapper, 100, 250);
     await fireEvent(window, new Event("resize"));
-    expect((content() as HTMLElement).style.top).toBe("310px");
+    expect((content() as HTMLElement).style.top).toBe("250px");
   });
 
   it("closes on a pointerdown outside the trigger and the content", async () => {
