@@ -22,8 +22,6 @@ export { default as IconButton } from "./components/IconButton.svelte";
 export { default as Modal } from "./components/Modal.svelte";
 export type { ModalSize } from "./components/Modal.types";
 export type { Placement } from "./components/floating";
-export { default as MultiSeriesChart } from "./components/MultiSeriesChart.svelte";
-export type { ChartSeries } from "./components/MultiSeriesChart.types";
 export { default as Popover } from "./components/Popover.svelte";
 export { default as RadioGroup } from "./components/RadioGroup.svelte";
 export { default as Select } from "./components/Select.svelte";
@@ -37,7 +35,6 @@ export { default as Textarea } from "./components/Textarea.svelte";
 export { default as TextInput } from "./components/TextInput.svelte";
 export { default as ToastStack } from "./components/ToastStack.svelte";
 export { default as Tooltip } from "./components/Tooltip.svelte";
-export { theilSenExponentialFit, type TheilSenFit } from "./theilSen";
 export {
   ToastStore,
   type Toast,
