@@ -96,4 +96,71 @@ describe("Slider", () => {
     const { view } = renderSlider({ class: "w-64" });
     expect(view.getByTestId("slider").classList.contains("w-64")).toBe(true);
   });
+
+  describe("value label", () => {
+    it("shows the value, updating with the prop and the input", async () => {
+      const { view, input } = renderSlider();
+      expect(view.getByTestId("slider-value").textContent?.trim()).toBe("5");
+      await view.rerender({ value: 8 });
+      expect(view.getByTestId("slider-value").textContent?.trim()).toBe("8");
+      await fireEvent.input(input, { target: { value: "2" } });
+      await view.rerender({ value: 2 });
+      expect(view.getByTestId("slider-value").textContent?.trim()).toBe("2");
+    });
+
+    it("formats the value with formatValue", () => {
+      const { view } = renderSlider({
+        formatValue: (v: number) => `${v}×`,
+      });
+      expect(view.getByTestId("slider-value").textContent?.trim()).toBe("5×");
+    });
+
+    it("shows the clamped value", () => {
+      const { view } = renderSlider({ value: 99 });
+      expect(view.getByTestId("slider-value").textContent?.trim()).toBe("10");
+    });
+
+    it("moves right as the value grows", async () => {
+      const { view } = renderSlider({ value: 2 });
+      const fraction = () =>
+        Number(
+          view.getByTestId("slider-value").style.getPropertyValue("--fraction"),
+        );
+      const low = fraction();
+      await view.rerender({ value: 8 });
+      expect(low).toBeCloseTo(0.2);
+      expect(fraction()).toBeCloseTo(0.8);
+    });
+
+    it("sits at the start when max is not above min", () => {
+      const { view } = renderSlider({ min: 5, max: 5, value: 5 });
+      expect(
+        view.getByTestId("slider-value").style.getPropertyValue("--fraction"),
+      ).toBe("0");
+    });
+
+    it("is under the track, in the track's wrapper", () => {
+      const { view, input } = renderSlider();
+      const wrapper = view.getByTestId("slider-track");
+      const value = view.getByTestId("slider-value");
+      expect(wrapper.contains(input)).toBe(true);
+      expect(wrapper.contains(value)).toBe(true);
+      expect(
+        input.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+  });
+
+  it("puts min, track and max in one row, in that order", () => {
+    const { view } = renderSlider();
+    const root = view.getByTestId("slider");
+    const children = Array.from(root.children);
+    expect(children).toEqual([
+      view.getByTestId("slider-min"),
+      view.getByTestId("slider-track"),
+      view.getByTestId("slider-max"),
+    ]);
+    expect(root.classList.contains("flex")).toBe(true);
+    expect(root.classList.contains("flex-col")).toBe(false);
+  });
 });

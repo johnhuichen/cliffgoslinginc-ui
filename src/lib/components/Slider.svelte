@@ -19,7 +19,7 @@
     onchange: (value: number) => void;
     /** The input's accessible name; the visible title is the app's. */
     label: string;
-    /** Formats the min and max shown at the track's two ends. */
+    /** Formats the min and max beside the track and the current value under the thumb. */
     formatValue?: (value: number) => string;
     disabled?: boolean;
     /** Appended to the slider's own classes, for layout such as `w-64`. */
@@ -28,30 +28,53 @@
   } = $props();
 
   const shown = $derived(Math.min(Math.max(value, min), max));
-  const filled = $derived(max > min ? ((shown - min) / (max - min)) * 100 : 0);
+  const fraction = $derived(max > min ? (shown - min) / (max - min) : 0);
+  const filled = $derived(fraction * 100);
+
+  // The value label's width, so it can stay inside the track at the ends.
+  let labelWidth = $state(0);
 </script>
 
-<div class="inline-flex flex-col gap-1 {extraClass}" data-testid={testId}>
-  <input
-    type="range"
-    {min}
-    {max}
-    {step}
-    {disabled}
-    value={shown}
-    aria-label={label}
-    oninput={(event) => onchange(event.currentTarget.valueAsNumber)}
-    style:--filled="{filled}%"
-    class="slider"
-    data-testid="{testId}-input"
-  />
-  <div class="flex justify-between text-xs text-muted">
-    <span data-testid="{testId}-min">{formatValue(min)}</span>
-    <span data-testid="{testId}-max">{formatValue(max)}</span>
+<div class="flex gap-2 text-xs {extraClass}" data-testid={testId}>
+  <span class="leading-5 text-muted" data-testid="{testId}-min">
+    {formatValue(min)}
+  </span>
+  <div class="track relative min-w-0 flex-1" data-testid="{testId}-track">
+    <input
+      type="range"
+      {min}
+      {max}
+      {step}
+      {disabled}
+      value={shown}
+      aria-label={label}
+      oninput={(event) => onchange(event.currentTarget.valueAsNumber)}
+      style:--filled="{filled}%"
+      class="slider"
+      data-testid="{testId}-input"
+    />
+    <div class="relative h-4">
+      <span
+        bind:clientWidth={labelWidth}
+        style:--fraction={fraction}
+        style:--half="{labelWidth / 2}px"
+        class="value absolute top-0 whitespace-nowrap text-muted"
+        data-testid="{testId}-value"
+      >
+        {formatValue(shown)}
+      </span>
+    </div>
   </div>
+  <span class="leading-5 text-muted" data-testid="{testId}-max">
+    {formatValue(max)}
+  </span>
 </div>
 
 <style>
+  .track {
+    --thumb-size: 1rem;
+  }
+
   .slider {
     appearance: none;
     width: 100%;
@@ -60,6 +83,19 @@
     background: transparent;
     cursor: pointer;
     border-radius: 0.25rem;
+  }
+
+  /* Centred on the thumb's real centre, which is half a thumb in from the track's ends at the
+     extremes. The clamp keeps the whole label inside the track. */
+  .value {
+    left: clamp(
+      var(--half),
+      calc(
+        var(--thumb-size) / 2 + (100% - var(--thumb-size)) * var(--fraction)
+      ),
+      calc(100% - var(--half))
+    );
+    transform: translateX(-50%);
   }
 
   .slider:disabled {
@@ -95,8 +131,8 @@
   .slider::-webkit-slider-thumb {
     appearance: none;
     box-sizing: border-box;
-    width: 1rem;
-    height: 1rem;
+    width: var(--thumb-size);
+    height: var(--thumb-size);
     margin-top: -0.3125rem;
     border: 1px solid var(--color-primary-border);
     border-radius: 9999px;
@@ -106,8 +142,8 @@
 
   .slider::-moz-range-thumb {
     box-sizing: border-box;
-    width: 1rem;
-    height: 1rem;
+    width: var(--thumb-size);
+    height: var(--thumb-size);
     border: 1px solid var(--color-primary-border);
     border-radius: 9999px;
     background: var(--color-primary);
