@@ -20,7 +20,6 @@
     numColumns = undefined,
     start = "first",
     groupOf = undefined,
-    firstColumnMinWidth = undefined,
     columnMinWidth = undefined,
     class: extraClass = "",
     testId = "data-table",
@@ -48,10 +47,9 @@
     /** When set, a full-width heading row with this text comes before each run of rows whose group
      *  differs from the row before. Rows keep the order the caller gives. */
     groupOf?: (row: T) => string;
-    /** Minimum width of the first column (the row labels), a CSS length such as "14rem". */
-    firstColumnMinWidth?: string;
-    /** Minimum width of every paged column (those after the `fixedColumns`), a CSS length such as
-     *  "6.5rem". The other fixed columns take their width from their `class`. */
+    /** Minimum width of every column after the `fixedColumns` that has no `minWidth`, blank
+     *  columns included, a CSS length such as "6.5rem". A fixed column without a `minWidth` takes
+     *  its width from its `class`. */
     columnMinWidth?: string;
     /** Appended to the outermost wrapper's classes, for layout such as `mt-4`. */
     class?: string;
@@ -150,9 +148,8 @@
     return clsx("data-table-cell", alignClass[col.align ?? "left"], col.class);
   }
 
-  function minWidth(i: number): string | undefined {
-    if (i === 0) return firstColumnMinWidth;
-    return i >= fixedCount ? columnMinWidth : undefined;
+  function minWidth(col: ColumnDef<T>, i: number): string | undefined {
+    return col.minWidth ?? (i >= fixedCount ? columnMinWidth : undefined);
   }
 
   function groupHeading(row: T, i: number): string | undefined {
@@ -228,7 +225,7 @@
               <th
                 class={cellClass(col)}
                 aria-sort={dir ? ariaSort[dir] : "none"}
-                style:min-width={minWidth(i)}
+                style:min-width={minWidth(col, i)}
                 data-testid="{testId}-header-{col.key}"
               >
                 {col.label}
@@ -248,7 +245,7 @@
             {:else}
               <th
                 class={cellClass(col)}
-                style:min-width={minWidth(i)}
+                style:min-width={minWidth(col, i)}
                 data-testid="{testId}-header-{col.key}"
               >
                 {col.label}
@@ -279,7 +276,7 @@
             {#each visibleColumns as col, i (col.key)}
               <td
                 class={cellClass(col)}
-                style:min-width={minWidth(i)}
+                style:min-width={minWidth(col, i)}
                 data-testid="{testId}-cell-{col.key}"
               >
                 {@render col.render(row)}
