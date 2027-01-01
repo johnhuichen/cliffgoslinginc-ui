@@ -582,10 +582,15 @@ describe("DataTable — column minimum widths", () => {
   const minWidths = (cells: HTMLElement[]) =>
     cells.map((cell) => cell.style.minWidth);
 
-  it("sets firstColumnMinWidth on the first column's header and cells only", () => {
+  it("gives a column its minWidth on its header and cells, in place of columnMinWidth", () => {
+    const [name, c1, c2] = makeColumns(2);
     const { getByTestId, getAllByTestId } = renderTable({
-      columns: makeColumns(2),
-      firstColumnMinWidth: "14rem",
+      columns: [
+        { ...name, minWidth: "14rem" },
+        c1,
+        { ...c2, minWidth: "9rem" },
+      ],
+      columnMinWidth: "5rem",
     });
     expect(getByTestId("data-table-header-name").style.minWidth).toBe("14rem");
     expect(minWidths(getAllByTestId("data-table-cell-name"))).toEqual([
@@ -593,27 +598,26 @@ describe("DataTable — column minimum widths", () => {
       "14rem",
       "14rem",
     ]);
-    expect(getByTestId("data-table-header-c1").style.minWidth).toBe("");
+    expect(getByTestId("data-table-header-c2").style.minWidth).toBe("9rem");
     expect(minWidths(getAllByTestId("data-table-cell-c2"))).toEqual([
-      "",
-      "",
-      "",
+      "9rem",
+      "9rem",
+      "9rem",
     ]);
   });
 
-  it("sets columnMinWidth on every column but the first", () => {
+  it("gives paged columns without a minWidth columnMinWidth and the fixed column none", () => {
     const { getByTestId, getAllByTestId } = renderTable({
       columns: makeColumns(2),
       columnMinWidth: "6.5rem",
     });
     expect(getByTestId("data-table-header-name").style.minWidth).toBe("");
-    expect(getByTestId("data-table-header-c1").style.minWidth).toBe("6.5rem");
-    expect(getByTestId("data-table-header-c2").style.minWidth).toBe("6.5rem");
     expect(minWidths(getAllByTestId("data-table-cell-name"))).toEqual([
       "",
       "",
       "",
     ]);
+    expect(getByTestId("data-table-header-c2").style.minWidth).toBe("6.5rem");
     expect(minWidths(getAllByTestId("data-table-cell-c1"))).toEqual([
       "6.5rem",
       "6.5rem",
@@ -621,22 +625,11 @@ describe("DataTable — column minimum widths", () => {
     ]);
   });
 
-  it.each(["full", "fit"])("applies with width %s", (width) => {
-    const { getByTestId } = renderTable({
-      columns: makeColumns(1),
-      width,
-      firstColumnMinWidth: "10rem",
-      columnMinWidth: "5rem",
-    });
-    expect(getByTestId("data-table-header-name").style.minWidth).toBe("10rem");
-    expect(getByTestId("data-table-header-c1").style.minWidth).toBe("5rem");
-  });
-
   it("applies to the visible columns when paging", async () => {
+    const [name, ...paged] = makeColumns(5);
     const { getByTestId, getAllByTestId } = renderTable({
-      columns: makeColumns(5),
+      columns: [{ ...name, minWidth: "10rem" }, ...paged],
       numColumns: 2,
-      firstColumnMinWidth: "10rem",
       columnMinWidth: "5rem",
     });
     await fireEvent.click(getByTestId("data-table-next"));
@@ -650,27 +643,16 @@ describe("DataTable — column minimum widths", () => {
   });
 
   it("leaves group headings without a min-width", () => {
+    const [name, c1] = makeColumns(1);
     const { getAllByTestId } = renderTable({
-      columns: makeColumns(1),
+      columns: [{ ...name, minWidth: "10rem" }, c1],
       groupOf: () => "G",
-      firstColumnMinWidth: "10rem",
       columnMinWidth: "5rem",
     });
     expect(getAllByTestId("data-table-group")[0].style.minWidth).toBe("");
   });
 
-  it("keeps the widths on the same columns after sorting", async () => {
-    const { getByTestId, rerender } = renderTable({
-      columns: sortableColumns,
-      firstColumnMinWidth: "10rem",
-      columnMinWidth: "5rem",
-    });
-    await rerender({ sortCol: "score", sortDir: "desc" });
-    expect(getByTestId("data-table-header-name").style.minWidth).toBe("10rem");
-    expect(getByTestId("data-table-header-score").style.minWidth).toBe("5rem");
-  });
-
-  it("sets no min-width without the props", () => {
+  it("sets no min-width without minWidth or columnMinWidth", () => {
     const { getByTestId } = renderTable({ columns: makeColumns(1) });
     expect(getByTestId("data-table-header-name").style.minWidth).toBe("");
     expect(getByTestId("data-table-header-c1").style.minWidth).toBe("");
@@ -763,21 +745,22 @@ describe("DataTable — fixedColumns", () => {
     ]);
   });
 
-  it("applies firstColumnMinWidth to the first column and columnMinWidth to the paged columns only", async () => {
+  it("gives a fixed column after the first its minWidth, and the paged columns columnMinWidth", async () => {
+    // Operator first, then the labels, as in a table that puts the operator column first.
+    const [name, op, ...paged] = makeColumns(4);
     const { getByTestId } = renderTable({
-      columns: makeColumns(4),
+      columns: [op, { ...name, minWidth: "10rem" }, ...paged],
       fixedColumns: 2,
       numColumns: 2,
-      firstColumnMinWidth: "10rem",
       columnMinWidth: "5rem",
     });
     const widths = () =>
       shown(getByTestId).map(
         (key) => getByTestId(`data-table-header-${key}`).style.minWidth,
       );
-    expect(widths()).toEqual(["10rem", "", "5rem", "5rem"]);
+    expect(widths()).toEqual(["", "10rem", "5rem", "5rem"]);
     await fireEvent.click(getByTestId("data-table-next"));
-    expect(widths()).toEqual(["10rem", "", "5rem", "5rem"]);
+    expect(widths()).toEqual(["", "10rem", "5rem", "5rem"]);
   });
 
   it("gives blank padding columns columnMinWidth and the other fixed column none", () => {

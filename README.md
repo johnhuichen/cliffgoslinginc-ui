@@ -148,7 +148,7 @@ DataTable shows sort buttons on columns with a `compare` when it's given `onSort
 
 With `numColumns` set, DataTable always shows exactly that many columns after the fixed ones, so tables with the same widths are the same width.
 
-`fixedColumns` (default `1`) is how many leading columns are always shown and never paged. Paging, blank padding and the page ranges count only the columns after them, so with `fixedColumns={2}` a narrow operator column after the row labels stays on every page and takes no year's place. Set its width with its `class` (for example `w-6`).
+`fixedColumns` (default `1`) is how many leading columns are always shown and never paged. Paging, blank padding and the page ranges count only the columns after them, so with `fixedColumns={2}` a narrow operator column beside the row labels stays on every page and takes no year's place. Set its width with its `class` (for example `w-6`).
 
 **More columns than `numColumns`:** it pages through them in full windows of `numColumns`, with a row above the table holding a "‹ Previous n" button and a "Next n ›" button. The row is as wide as the table: with `width="fit"` Previous lines up with the table's left edge and Next with its right edge. When the table is wider than its container it scrolls sideways under the row, and the row stays in view at the container's width. The fixed columns always show. `start` (`"first"` by default, or `"last"`) is the end the table opens on and the end the pages are counted from, in steps of `numColumns`. The page at the far end is also a full window, so it overlaps its neighbour instead of being short. With 21 columns after the fixed ones, `numColumns={6}` and `start="last"`, the pages show columns 16–21, 10–15, 4–9 and 1–6 (the last shares 4–6 with the one before it); with `start="first"` they show 1–6, 7–12, 13–18 and 16–21. The number on a button is how many columns that page brings into view that the current page doesn't show: on the page showing 4–9, Previous says "Previous 3" because columns 1–3 come into view. A button with no page in its direction is disabled and shows no number. The table returns to its start page when the list of column keys changes.
 
@@ -162,22 +162,20 @@ The two pager buttons carry `data-pager-control`. An app that exports the page f
 
 ## Line up the columns of several DataTables
 
+```ts
+const label = { key: "label", label: "", minWidth: "14rem", render: labelCell };
+```
+
 ```svelte
+<DataTable columns={[label, ...incomeColumns]} {rows} columnMinWidth="6.5rem" />
 <DataTable
-  columns={incomeColumns}
-  {rows}
-  firstColumnMinWidth="14rem"
-  columnMinWidth="6.5rem"
-/>
-<DataTable
-  columns={balanceColumns}
+  columns={[label, ...balanceColumns]}
   rows={balanceRows}
-  firstColumnMinWidth="14rem"
   columnMinWidth="6.5rem"
 />
 ```
 
-`firstColumnMinWidth` sets `min-width` on the first column's header and cells (the row labels), and `columnMinWidth` sets it on the paged columns' (those after the `fixedColumns`). The other fixed columns get no `min-width` and take their width from their `class`. Both take a CSS length. A column is still wider when its content needs it. Two tables given the same two values and the same number of columns are the same width and line up column by column. They work with paging, sorting and both `width` values; group headings are unaffected.
+A column's `minWidth` sets `min-width` on its header and cells, wherever the column sits, such as the row labels. `columnMinWidth` sets it on every column after the `fixedColumns` that has no `minWidth`, blank columns included. The fixed columns without a `minWidth` get no `min-width` and take their width from their `class`. Both take a CSS length. A column is still wider when its content needs it. Two tables given the same column widths and the same number of columns are the same width and line up column by column. They work with paging, sorting and both `width` values; group headings are unaffected.
 
 ## Develop
 

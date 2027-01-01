@@ -8,6 +8,8 @@ export type ColumnDef<Row> = {
   compare?: (a: Row, b: Row) => number;
   // Extra classes for the column's cells, e.g. "w-24".
   class?: string;
+  /** The column's minimum width, a CSS length such as "16rem". */
+  minWidth?: string;
   render: Snippet<[Row]>;
 };
 
